@@ -340,7 +340,7 @@ export function MegaNavigation(props: MegaNavigationProps) {
                           {g.pages.map((page) => (
                             <a key={page.path} href={href(page.path)} onClick={close} aria-current={current === page.path ? "page" : undefined}>
                               <TechIcon name={page.label} className="nm-chip-icon" eager />
-                              {page.label}
+                              {page.label === "Go" ? "Golang" : page.label}
                             </a>
                           ))}
                         </div>
@@ -516,7 +516,7 @@ export function MegaNavigation(props: MegaNavigationProps) {
         <link rel="stylesheet" href="/assets/nx/header.css?v=20261015" />
         <div className="nm-bar">
           <a className="nm-logo" href={props.homeHref ?? href("/") ?? "/"} aria-label="Netofficials home">
-            <img src="/assets/logo.png" alt="Netofficials" width={168} height={28} />
+            <img src="/assets/logo.png" alt="Netofficials" width={672} height={110} />
           </a>
           <button
             className="nm-toggle"

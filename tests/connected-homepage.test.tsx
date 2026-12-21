@@ -61,7 +61,7 @@ test("Service hubs preserve priority and only expose published destinations", ()
   ];
   const $ = render(allowed);
   assert.deepEqual(
-    $("#services article[data-hub]")
+    $("#services [role='tabpanel'][data-hub]")
       .map((_, el) => $(el).attr("data-hub"))
       .get(),
     ["software", "ai", "devops", "mobile", "cloud"],
@@ -75,7 +75,7 @@ test("Service hubs preserve priority and only expose published destinations", ()
   assert.ok($(".planned-topic").text().includes("SaaS Development"));
   assert.equal($(".planned-topic a").length, 0);
   assert.equal(
-    $("#services article h3").first().text(),
+    $("#services [role='tabpanel'] h3").first().text(),
     "Software development",
   );
   assert.equal($("a[data-service='AI & business automation']").length, 1);
@@ -107,7 +107,7 @@ test("The five practices lead the page as tabs with one panel open at a time", (
   );
   assert.equal($("#hero nav").length, 0);
   assert.deepEqual(
-    $("#services article[data-hub]")
+    $("#services [role='tabpanel'][data-hub]")
       .map((_, el) => $(el).attr("id"))
       .get(),
     ["software", "ai", "devops", "mobile", "cloud"],

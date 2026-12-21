@@ -139,7 +139,7 @@ export function HeroBoard({
             {briefTitle}
           </h2>
           <p className="hero__qsub">{briefSub}</p>
-          <ul className="chips" role="group" aria-labelledby="brief-title" data-chips-custom>
+          <ul className="chips" aria-labelledby="brief-title" data-chips-custom>
             {options.map((option) => (
               <li key={option.key}>
                 <button

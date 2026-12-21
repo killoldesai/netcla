@@ -20,7 +20,7 @@ export function V2Footer(props: ChromeProps) {
         <div className="ftr__top">
           <div className="ftr__brand">
             <a className="ftr__logo" href={props.homeHref ?? dest("/") ?? "/"} aria-label="Netofficials home">
-              <img src="/assets/logo.png" alt="Netofficials" width={172} height={26} />
+              <img src="/assets/logo.png" alt="Netofficials" width={672} height={110} />
             </a>
             <p className="ftr__tag">Software development company in India since {company.foundingYear}.</p>
             <div className="ftr__acts">
@@ -46,7 +46,7 @@ export function V2Footer(props: ChromeProps) {
               const id = `ft-${title.toLowerCase().replace(/\s+/g, "-")}`;
               return (
                 <nav aria-labelledby={id} key={title}>
-                  <h4 id={id}>{title}</h4>
+                  <h3 id={id}>{title}</h3>
                   <ul>
                     {visible.map(([label, href]) => (
                       <li key={href}>
@@ -61,7 +61,7 @@ export function V2Footer(props: ChromeProps) {
         </div>
         {where.length > 0 && (
           <nav className="ftr__where" aria-labelledby="ft-where">
-            <h4 id="ft-where">Where we work</h4>
+            <h3 id="ft-where">Where we work</h3>
             <ul>
               {where.map(([label, href]) => (
                 <li key={href}>

@@ -66,7 +66,7 @@ const words: Record<string, string> = {
   typescript: "TypeScript",
   woocommerce: "WooCommerce",
   wordpress: "WordPress",
-  golang: "Go",
+  golang: "Golang",
   edtech: "EdTech",
   fintech: "FinTech",
   hrtech: "HR Tech",

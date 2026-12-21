@@ -22,7 +22,7 @@ const base = process.env.TEST_BASE_URL || "http://localhost:3012";
         timeout: 120000,
       });
       await page.evaluate(() => document.fonts.ready);
-      assert.equal(await page.locator("#services article[data-hub]").count(), 5);
+      assert.equal(await page.locator("#services [role='tabpanel'][data-hub]").count(), 5);
       assert.ok(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth + 1,

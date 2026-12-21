@@ -151,7 +151,7 @@ export const technologyGroups = [
       link(".NET", "/dotnet-development-services"),
       link("Django", "/django-development-services"),
       link("Laravel", "/laravel-development-services"),
-      link("Go", "/golang-development-services"),
+      link("Golang", "/golang-development-services"),
     ],
   },
   {
