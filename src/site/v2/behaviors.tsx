@@ -93,7 +93,7 @@ export function V2Behaviors() {
       const show = (n: number) => {
         i = (n + items.length) % items.length;
         items.forEach((it, j) => {
-          it.setAttribute("aria-expanded", String(j === i));
+          it.dataset.open = String(j === i);
           it.querySelector(".accs__btn")?.setAttribute("aria-expanded", String(j === i));
         });
         vis.forEach((v) => v.classList.toggle("on", Number(v.dataset.vis) === i));
@@ -164,7 +164,7 @@ export function V2Behaviors() {
       t.dataset.duped = "1";
       const before = t.children.length;
       t.insertAdjacentHTML("beforeend", t.innerHTML);
-      Array.from(t.children).slice(before).forEach((c) => c.setAttribute("aria-hidden", "true"));
+      Array.from(t.children).slice(before).forEach((c) => { c.setAttribute("aria-hidden", "true"); c.setAttribute("inert", ""); });
       undo.push(() => { Array.from(t.children).slice(before).forEach((c) => c.remove()); delete t.dataset.duped; });
     });
 

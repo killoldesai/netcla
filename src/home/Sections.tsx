@@ -237,7 +237,7 @@ export function Services() {
         {practices.map((practice, i) => {
           const Mock = practice.Mock;
           return (
-            <article
+            <div
               key={practice.id}
               id={practice.id}
               data-hub={practice.id}
@@ -267,7 +267,7 @@ export function Services() {
               <div className="xp__frame" aria-hidden="true">
                 <Mock />
               </div>
-            </article>
+            </div>
           );
         })}
       </div>
