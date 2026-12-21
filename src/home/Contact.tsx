@@ -96,34 +96,6 @@ export function Contact() {
                   ))}
                 </select>
               </div>
-              <div className="field">
-                <label htmlFor="lead-country">
-                  <T k="t186" />{" "}
-                  <small>
-                    (<T k="form-optional" />)
-                  </small>
-                </label>
-                <input
-                  id="lead-country"
-                  name="country"
-                  autoComplete="country-name"
-                  placeholder="Where are you based?"
-                />
-              </div>
-              <div className="field">
-                <label htmlFor="lead-timeline">
-                  <T k="t187" />{" "}
-                  <small>
-                    (<T k="form-optional" />)
-                  </small>
-                </label>
-                <select id="lead-timeline" name="timeline" defaultValue="">
-                  <option value="">{text("t188")}</option>
-                  {timelineOptions.map((slot) => (
-                    <option key={slot}>{text(slot)}</option>
-                  ))}
-                </select>
-              </div>
               <div className="field field--full">
                 <label htmlFor="lead-goal">
                   <T k="t192" />
@@ -138,6 +110,39 @@ export function Contact() {
                   maxLength={5000}
                 />
               </div>
+              <details className="field--full form__more">
+                <summary>Add more detail (optional)</summary>
+                <div className="fgrid">
+                  <div className="field">
+                    <label htmlFor="lead-country">
+                      <T k="t186" />{" "}
+                      <small>
+                        (<T k="form-optional" />)
+                      </small>
+                    </label>
+                    <input
+                      id="lead-country"
+                      name="country"
+                      autoComplete="country-name"
+                      placeholder="Where are you based?"
+                    />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="lead-timeline">
+                      <T k="t187" />{" "}
+                      <small>
+                        (<T k="form-optional" />)
+                      </small>
+                    </label>
+                    <select id="lead-timeline" name="timeline" defaultValue="">
+                      <option value="">{text("t188")}</option>
+                      {timelineOptions.map((slot) => (
+                        <option key={slot}>{text(slot)}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              </details>
             </div>
             <button type="submit" className="btn btn--grad">
               <T k="t193" /> <V2Icon name="arrow" />
