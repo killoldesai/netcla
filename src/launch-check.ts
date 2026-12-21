@@ -1,6 +1,8 @@
+import { isStaging } from "./staging";
+
 /** Misconfigurations that would make a live site invisible to Google or point its signals at the wrong address. */
 export function launchProblems(env: Record<string, string | undefined> = process.env): string[] {
-  if (env.STAGING !== "false") return [];
+  if (isStaging(env)) return [];
   const problems: string[] = [];
   const site = env.SITE_URL?.trim() ?? "";
   if (!site) problems.push("SITE_URL is not set, so canonicals, the sitemap and structured data fall back to localhost.");

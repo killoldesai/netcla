@@ -1,7 +1,8 @@
 import { absoluteUrl } from "@/site-url";
+import { isStaging } from "@/staging";
 export const dynamic = "force-dynamic";
 export default function robots() {
-  const staging = process.env.STAGING !== "false";
+  const staging = isStaging();
   return {
     rules: {
       userAgent: "*",
