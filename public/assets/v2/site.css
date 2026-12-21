@@ -1159,3 +1159,11 @@
 }
 /* The bar is the whole header: no extra padding from the older pill header, so panels attach directly under it */
 .v2 header.nm-header { padding: 0; }
+.v2 .form__more { margin-top: 4px; }
+.v2 .form__more summary { cursor: pointer; font-size: 14px; color: var(--violet); padding: 6px 0; width: fit-content; }
+.v2 .form__more summary:focus-visible { outline: 2px solid var(--violet); outline-offset: 3px; border-radius: 4px; }
+.v2 .form__more[open] summary { margin-bottom: 12px; }
+.v2 .form--sent { display: grid; gap: 4px; align-content: start; }
+.v2 .form--sent h3 { font-size: 26px; }
+.v2 .form--sent p { margin: 8px 0 0; }
+.v2 .form__steps { margin: 6px 0 0; padding-left: 22px; display: grid; gap: 8px; color: var(--ink); }

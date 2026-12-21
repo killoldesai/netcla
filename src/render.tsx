@@ -49,6 +49,36 @@ const homepageStepData = {
     "Focus: acceptance, handover and ongoing needs",
   ],
 };
+// Plain-language messages for the API's field errors, so people never see
+// raw field names or schema wording like "String must contain at least 10".
+function friendlyError(field: string, messages: string[]) {
+  const detail = messages.join(" ");
+  switch (field) {
+    case "name":
+      return "Please enter your name.";
+    case "email":
+      return "Please enter a valid email address, such as you@company.com.";
+    case "service":
+      return "Please choose or enter what you need.";
+    case "goal":
+      return /at most|too long|5000/i.test(detail)
+        ? "That message is too long. Please keep it under 5,000 characters."
+        : "Please tell us a little more about your project, in at least 10 characters.";
+    case "website":
+      return "Please enter a full web address, starting with https://.";
+    case "country":
+    case "timeline":
+    case "budget":
+      return "That answer is too long. Please shorten it.";
+    default:
+      return "Please check this answer.";
+  }
+}
+function friendlySendError(message: string) {
+  if (message === "Request rejected")
+    return "We could not send your enquiry. Please reload the page and try again.";
+  return message;
+}
 export function LeadForm({
   children,
   preview,
@@ -58,6 +88,7 @@ export function LeadForm({
 }) {
   const [status, setStatus] = useState(""),
     [busy, setBusy] = useState(false),
+    [sent, setSent] = useState<{ name: string; email: string } | null>(null),
     [errors, setErrors] = useState<Record<string, string[]>>({});
   const requestId = useRef<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -83,6 +114,7 @@ export function LeadForm({
       ))
         continue;
       if (errors[element.name]) {
+        element.closest("details")?.setAttribute("open", "");
         element.setAttribute("aria-invalid", "true");
         element.setAttribute("aria-describedby", "lead-error-" + element.name);
       } else {
@@ -130,9 +162,20 @@ export function LeadForm({
           error_fields: Object.keys(data.fields ?? {}).join(",") || "server",
           page_path: location.pathname,
         });
+        const first = Object.keys(data.fields ?? {})[0];
+        if (first)
+          requestAnimationFrame(() =>
+            formRef.current
+              ?.querySelector<HTMLElement>(`[name="${CSS.escape(first)}"]`)
+              ?.focus(),
+          );
         throw new Error(data.error ?? "Unable to send enquiry");
       }
-      setStatus("Your enquiry has been received.");
+      setStatus("");
+      setSent({
+        name: String(body.name ?? "").trim().split(/\s+/)[0],
+        email: String(body.email ?? "").trim(),
+      });
       if (!data.duplicate) {
         track("generate_lead", {
           service: body.service,
@@ -141,11 +184,38 @@ export function LeadForm({
         });
       }
     } catch (e) {
-      setStatus(e instanceof Error ? e.message : "Please try again.");
+      setStatus(
+        e instanceof TypeError
+          ? "We could not reach the server. Check your connection and try again."
+          : e instanceof SyntaxError
+            ? "Something went wrong. Please try again."
+            : e instanceof Error
+              ? friendlySendError(e.message)
+              : "Please try again.",
+      );
     } finally {
       setBusy(false);
     }
   }
+  if (sent)
+    return (
+      <div className="form form--sent" role="status" aria-live="polite">
+        <h3>
+          {sent.name ? `Thanks, ${sent.name}. ` : "Thanks. "}We have your
+          enquiry.
+        </h3>
+        <p>
+          We will reply to <b>{sent.email}</b> to arrange a conversation. If
+          nothing arrives, check your spam folder.
+        </p>
+        <p className="form__req">What happens next</p>
+        <ol className="form__steps">
+          <li>We read your brief.</li>
+          <li>We discuss your users, systems and constraints.</li>
+          <li>You receive a proposed scope and next steps.</li>
+        </ol>
+      </div>
+    );
   return (
     <form ref={formRef} className="form" onSubmit={submit} aria-busy={busy}>
       <fieldset
@@ -165,7 +235,7 @@ export function LeadForm({
           id={"lead-error-" + field}
           key={field}
         >
-          {field}: {msg.join(", ")}
+          {friendlyError(field, msg)}
         </p>
       ))}
       <p role="status" aria-live="polite" className="form-status">

@@ -128,42 +128,39 @@ export function ContactSections({ content, path, paths, preview = false, linkMap
                     ))}
                   </datalist>
                 </div>
-                <div className="field">
-                  <label htmlFor="contact-country">
-                    Country <small>(optional)</small>
-                  </label>
-                  <input id="contact-country" name="country" autoComplete="country-name" maxLength={100} />
-                </div>
-                <div className="field">
-                  <label htmlFor="contact-budget">
-                    Budget <small>(optional)</small>
-                  </label>
-                  <input id="contact-budget" name="budget" maxLength={200} placeholder="A range, or still to be decided" />
-                </div>
-                <div className="field">
-                  <label htmlFor="contact-website">
-                    Website <small>(optional)</small>
-                  </label>
-                  <input id="contact-website" name="website" type="url" inputMode="url" placeholder="https://" />
-                </div>
-                <fieldset className="field field--full ct-choice">
-                  <legend>
-                    Timeline <small>(optional)</small>
-                  </legend>
-                  <div className="ct-chips">
-                    {TIMELINES.map((t) => (
-                      <label key={t} className="ct-chip">
-                        <input type="radio" name="timeline" value={t} />
-                        <span>{t}</span>
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
                 <div className="field field--full">
                   <label htmlFor="contact-goal">Your project or business goal</label>
                   <textarea id="contact-goal" name="goal" required minLength={10} maxLength={5000} rows={5} aria-describedby={form.goal_hint ? "contact-goal-hint" : undefined} />
                   {form.goal_hint && <span id="contact-goal-hint" className="help">{form.goal_hint}</span>}
                 </div>
+                <details className="field--full form__more">
+                  <summary>Add more detail (optional)</summary>
+                  <div className="fgrid">
+                    <div className="field">
+                      <label htmlFor="contact-country">Country</label>
+                      <input id="contact-country" name="country" autoComplete="country-name" maxLength={100} />
+                    </div>
+                    <div className="field">
+                      <label htmlFor="contact-budget">Budget</label>
+                      <input id="contact-budget" name="budget" maxLength={200} placeholder="A range, or still to be decided" />
+                    </div>
+                    <div className="field">
+                      <label htmlFor="contact-website">Website</label>
+                      <input id="contact-website" name="website" type="url" inputMode="url" placeholder="https://" />
+                    </div>
+                    <fieldset className="field field--full ct-choice">
+                      <legend>Timeline</legend>
+                      <div className="ct-chips">
+                        {TIMELINES.map((t) => (
+                          <label key={t} className="ct-chip">
+                            <input type="radio" name="timeline" value={t} />
+                            <span>{t}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </fieldset>
+                  </div>
+                </details>
               </div>
               {/* Honeypot: people never see it; the API rejects submissions that fill it. */}
               <label className="ct-trap" aria-hidden="true">
