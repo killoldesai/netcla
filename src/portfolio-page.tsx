@@ -41,9 +41,21 @@ function Card({ item, i }: { item: PublicItem; i: number }) {
   );
 }
 
-export function PortfolioIndex({ items, active, paths }: { items: PublicItem[]; active?: string; paths: string[] }) {
+/** Sample projects shown per page: three rows of three. */
+export const PAGE_SIZE = 9;
+
+export function PortfolioIndex({ items, active, paths, page = 1 }: { items: PublicItem[]; active?: string; paths: string[]; page?: number }) {
   const live = items.filter((i) => i.origin === "live");
   const samples = items.filter((i) => i.origin !== "live");
+  const pages = Math.max(1, Math.ceil(samples.length / PAGE_SIZE));
+  const current = Math.min(Math.max(1, page), pages);
+  const shown = samples.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
+  const pageHref = (n: number) => {
+    const q = new URLSearchParams();
+    if (active) q.set("category", active);
+    if (n > 1) q.set("page", String(n));
+    return "/portfolio" + (q.size ? "?" + q : "") + "#projects";
+  };
   const base = absoluteUrl("/portfolio");
   const graph = {
     "@context": "https://schema.org",
@@ -99,10 +111,10 @@ export function PortfolioIndex({ items, active, paths }: { items: PublicItem[]; 
             <p className="lead muted">Projects in this category are being added. Check back soon.</p>
           ) : (
             <>
-              {live.length > 0 && (
+              {live.length > 0 && current === 1 && (
                 <>
                   <h2 className="h3 pf-group">Our live projects</h2>
-                  <div className="cs-cards">
+                  <div className="cs-cards cs-cards--three">
                     {live.map((it, i) => (
                       <Card key={it.slug} item={it} i={i} />
                     ))}
@@ -112,11 +124,20 @@ export function PortfolioIndex({ items, active, paths }: { items: PublicItem[]; 
               {samples.length > 0 && (
                 <>
                   {live.length > 0 && <h2 className="h3 pf-group">Sample projects by category</h2>}
-                  <div className="cs-cards">
-                    {samples.map((it, i) => (
+                  <div className="cs-cards cs-cards--three">
+                    {shown.map((it, i) => (
                       <Card key={it.slug} item={it} i={i} />
                     ))}
                   </div>
+                  {pages > 1 && (
+                    <nav className="pf-pager" aria-label="Sample project pages">
+                      {current > 1 && <a href={pageHref(current - 1)} rel="prev">Previous</a>}
+                      {Array.from({ length: pages }, (_, n) => (
+                        <a key={n} href={pageHref(n + 1)} aria-current={n + 1 === current ? "page" : undefined}>{n + 1}</a>
+                      ))}
+                      {current < pages && <a href={pageHref(current + 1)} rel="next">Next</a>}
+                    </nav>
+                  )}
                 </>
               )}
             </>

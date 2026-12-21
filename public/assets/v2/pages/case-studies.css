@@ -131,9 +131,24 @@
 .v2 .cs-card__go svg { width: 18px; height: 18px; transition: transform .3s var(--ease); }
 .v2 .cs-card:hover .cs-card__go svg { transform: translateX(5px); }
 
+/* Portfolio grid: three compact cards across, two on tablets, one on phones. */
+.v2 .cs-cards--three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.v2 .cs-cards--three .cs-card { border-radius: 24px; }
+.v2 .cs-cards--three .cs-card__img { padding: 14px 14px 0; }
+.v2 .cs-cards--three .cs-card__img img { border-radius: 14px; }
+.v2 .cs-cards--three .cs-card__body { gap: 10px; padding: 18px 20px 22px; }
+.v2 .cs-cards--three .cs-card h2 { font-size: clamp(17px, 1.4vw, 20px); }
+.v2 .cs-cards--three .cs-card p { font-size: 15px; line-height: 1.55; -webkit-line-clamp: 3; }
+.v2 .cs-cards--three .cs-card__meta i { font-size: 12px; padding: 4px 10px; }
+.v2 .pf-pager { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 36px 0 0; }
+.v2 .pf-pager a { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0 16px; border-radius: 99px; background: var(--cloud); color: var(--ink); font-weight: 600; text-decoration: none; }
+.v2 .pf-pager a:hover { background: var(--violet-wash); }
+.v2 .pf-pager a[aria-current="page"] { background: var(--ink); color: #fff; }
+@media (max-width: 1180px) { .v2 .cs-cards--three { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
 @media (max-width: 960px) {
   .v2 .cs-stats { grid-template-columns: minmax(0, 1fr); }
-  .v2 .cs-cards { grid-template-columns: minmax(0, 1fr); }
+  .v2 .cs-cards, .v2 .cs-cards--three { grid-template-columns: minmax(0, 1fr); }
   .v2 .cs-visual { padding: 22px 16px 34px; }
   .v2 .cs-float { position: relative; inset: auto; max-width: none; margin-top: 12px; }
 }
