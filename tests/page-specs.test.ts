@@ -15,12 +15,12 @@ import { validateCV, scanCV } from "../src/careers";
 import { contentSchema, validateContent } from "../src/content";
 import { getDesign } from "../src/designs";
 import { verifiedV3Content, sectionNeedsEvidence } from "../src/v3-evidence";
-test("CSV reconciliation preserves all 63 page identities with hub precedence", async () => {
+test("CSV reconciliation preserves all 180 page identities with hub precedence", async () => {
   const input = await loadSpecifications();
-  assert.equal(input.rawRows, 678);
-  assert.equal(input.pages.length, 63);
-  assert.equal(input.sectionCount, 571);
-  assert.equal(input.heroes, 53);
+  assert.equal(input.rawRows, 1612);
+  assert.equal(input.pages.length, 180);
+  assert.equal(input.sectionCount, 1388);
+  assert.equal(input.heroes, 142);
   assert.equal(
     input.pages.find((p) => p.path === "/mobile-app-development")?.source,
     "hub-and-static-sections.csv",
