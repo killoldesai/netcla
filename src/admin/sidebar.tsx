@@ -16,6 +16,7 @@ const groups: { label: string; items: Item[] }[] = [
       { key: "production", label: "Review queue", href: "/admin/production", icon: "check" },
       { key: "pages", label: "All pages", href: "/admin/pages", icon: "document" },
       { key: "case-studies", label: "Case studies", href: "/admin/case-studies", icon: "document" },
+      { key: "portfolio", label: "Portfolio", href: "/admin/portfolio", icon: "image" },
       { key: "media", label: "Media", href: "/admin/media", icon: "image" },
     ],
   },

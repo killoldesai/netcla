@@ -1,0 +1,36 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { query } from "@/db";
+import { pillarById, publicItems } from "@/portfolio";
+import { PortfolioIndex } from "@/portfolio-page";
+import { caseStudyPaths } from "@/case-study-related";
+import CmsPage, { generateMetadata as cmsMetadata } from "../[[...slug]]/page";
+
+export const dynamic = "force-dynamic";
+
+// The manually maintained /portfolio page stays in charge until at least one sample project is published (or while
+// the portfolio tables do not exist yet), so this route never replaces live content with an empty page.
+const cms = { params: Promise.resolve({ slug: ["portfolio"] }) };
+const published = () => publicItems().catch(() => []);
+
+export async function generateMetadata(): Promise<Metadata> {
+  if (!(await published()).length) return cmsMetadata(cms);
+  return {
+    title: "Portfolio of Sample Projects | Netofficials",
+    description: "Sample projects for each service category: the problem, what was built and the outcome. Clients are not named and figures are examples.",
+    alternates: { canonical: "/portfolio" },
+  };
+}
+
+export default async function Page({ searchParams }: { searchParams: Promise<{ category?: string }> }) {
+  const all = await published();
+  if (!all.length) return CmsPage(cms);
+  if (!process.env.DATABASE_URL) notFound();
+  const category = (await searchParams).category;
+  const active = category && pillarById(category) ? category : undefined;
+  const [pagePaths, extra] = await Promise.all([
+    query("SELECT path FROM pages WHERE published_revision_id IS NOT NULL").then((r) => r.map((p) => p.path as string)),
+    caseStudyPaths(),
+  ]);
+  return <PortfolioIndex items={active ? all.filter((i) => i.pillar === active) : all} active={active} paths={[...pagePaths, ...extra]} />;
+}

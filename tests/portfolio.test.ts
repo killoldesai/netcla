@@ -1,0 +1,94 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import pg from "pg";
+import { PGlite } from "@electric-sql/pglite";
+
+// The portfolio module talks to Postgres through src/db's pool. Route that pool to an in-process PGlite database
+// that has every real migration applied, and stub the Anthropic API, so the whole generate-and-publish flow runs.
+process.env.DATABASE_URL = "postgres://unused.test/db";
+process.env.PROVIDER_ENCRYPTION_KEY = "a".repeat(64);
+
+const scenario = {
+  title: "Booking app for an independent dental clinic",
+  summary: "A booking and reminders app that cut missed appointments for one clinic — example figures only.",
+  client: "an independent dental clinic owner in Dubai",
+  problem: "Paper diaries and phone calls caused double bookings.\n\nStaff spent hours confirming visits.",
+  built: "A web app with online booking, SMS reminders and a staff calendar.",
+  outcome: "Fewer missed visits and a calmer front desk.",
+  highlights: ["Online booking", "SMS reminders — automatic", "Staff calendar"],
+  techStack: ["Next.js", "PostgreSQL", "AWS"],
+  duration: "4 months",
+  look: "Teal accent #0f766e, white cards, 12px radius, rounded sans font.",
+  images: [
+    { slot: "cover", prompt: "A staff calendar screen with a week view, appointment blocks and a table of today's visits with status chips and short labels.", alt: "Staff calendar showing a week of dental appointments", ratio: "16:9" },
+    { slot: "detail", prompt: "A booking form screen with service choice, time slots, patient details and a confirmation panel in the same teal look.", alt: "Online booking form with available time slots", ratio: "16:9" },
+  ],
+};
+
+test("Portfolio items are generated as disclosed drafts, publish only when complete, and show publicly only when published", async () => {
+  const db = new PGlite();
+  for (const f of fs.readdirSync("db").filter((x) => x.endsWith(".sql")).sort())
+    await db.exec(fs.readFileSync("db/" + f, "utf8").replace("CREATE EXTENSION IF NOT EXISTS pgcrypto;", ""));
+  (pg.Pool.prototype as any).query = (sql: string, params?: unknown[]) => db.query(sql, params as any);
+
+  const originalFetch = globalThis.fetch;
+  let prompt: any;
+  globalThis.fetch = async (_url, options) => {
+    prompt = JSON.parse(options?.body as string);
+    return Response.json({ id: "msg_1", model: "claude-test", stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify(scenario) }], usage: {} });
+  };
+  try {
+    const { saveProviderCredentials } = await import("../src/provider-credentials");
+    const { generateItem, setStatus, saveItem, publicItems, publicItem, listItems, servicesFor, relatedItems, pillars } = await import("../src/portfolio");
+    await saveProviderCredentials({ provider: "anthropic", apiKey: "sk-ant-mock-only-key" });
+    await db.query("INSERT INTO settings(key,value) VALUES('generation_defaults',$1) ON CONFLICT(key) DO UPDATE SET value=excluded.value", [JSON.stringify({ provider: "anthropic", model: "claude-test", imageModel: "openai/gpt-image-2.5-flare", imageQuality: "medium" })]);
+
+    assert.equal(pillars.length, 6);
+    assert.ok(pillars.every((p) => servicesFor(p.id).length > 0), "every category has services to choose from");
+
+    const item = await generateItem({ pillar: "software" });
+    assert.equal(item.status, "draft");
+    assert.equal(item.pillar, "software");
+    assert.ok(item.service_path.startsWith("/"));
+    const content = item.content as any;
+    assert.match(content.disclosure, /Illustrative scenario/);
+    assert.ok(!/[—–]/.test(JSON.stringify(content)), "dashes are replaced with plain punctuation");
+    assert.equal(prompt.model, "claude-test");
+    const images = (await db.query("SELECT slot,ratio,asset_id FROM portfolio_images WHERE item_id=$1 ORDER BY sort", [item.id])).rows as any[];
+    assert.deepEqual(images.map((i) => i.slot), ["cover", "detail"]);
+    assert.equal(images[1].ratio, "4:3");
+
+    await assert.rejects(() => setStatus(item.id, "published"), /cover image/);
+    assert.equal((await publicItems()).length, 0);
+    assert.equal(await publicItem(item.slug, false), null);
+    assert.equal((await publicItem(item.slug, true))?.item.title, scenario.title);
+
+    const [asset] = (await db.query("INSERT INTO generated_assets(hash,filename,mime,width,height,alt,source_prompt,provider,model) VALUES('h','a.webp','image/webp',1536,864,'alt','p','openrouter','m') RETURNING id")).rows as any[];
+    await db.query("UPDATE portfolio_images SET asset_id=$1 WHERE item_id=$2 AND slot='cover'", [asset.id, item.id]);
+    await assert.rejects(() => saveItem(item.id, { content: { outcome: "" } }).then(() => setStatus(item.id, "published")), /before publishing/);
+    await saveItem(item.id, { content: { outcome: "Fewer missed visits." } });
+    const published = await setStatus(item.id, "published");
+    assert.equal(published.status, "published");
+    assert.ok(published.published_at);
+
+    const live = await publicItems("software");
+    assert.equal(live.length, 1);
+    assert.equal(live[0].images.length, 1);
+    assert.equal((await publicItems("ai")).length, 0);
+    assert.ok(await publicItem(item.slug, false));
+    assert.deepEqual(await relatedItems(live[0]), []);
+    assert.equal((await listItems())[0].images, 1);
+
+    // The media route's own query must report the cover as published (public) while the item is published.
+    const mediaSql = /"(SELECT a\.\*,EXISTS[^"]*)"/.exec(fs.readFileSync("src/media-response.ts", "utf8"))![1];
+    assert.equal(((await db.query(mediaSql, [asset.id])).rows[0] as any).published, true);
+
+    await setStatus(item.id, "archived");
+    assert.equal(((await db.query(mediaSql, [asset.id])).rows[0] as any).published, false);
+    assert.equal(await publicItem(item.slug, true), null);
+  } finally {
+    globalThis.fetch = originalFetch;
+    await db.close();
+  }
+});

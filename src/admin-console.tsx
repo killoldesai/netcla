@@ -10,6 +10,7 @@ import { GenerationBoard } from "./admin/generation-board";
 import { StorageSettings } from "./admin/storage-settings";
 import { Dashboard } from "./admin/dashboard";
 import { CaseStudies } from "./admin/case-studies";
+import { Portfolio } from "./admin/portfolio";
 import { AdminSidebar, useSidebarCollapsed } from "./admin/sidebar";
 const titles: Record<string, string> = {
   dashboard: "Dashboard",
@@ -19,6 +20,7 @@ const titles: Record<string, string> = {
   production: "Review queue",
   media: "Media",
   "case-studies": "Case studies",
+  portfolio: "Portfolio",
   leads: "Leads",
   newsletter: "Newsletter",
   careers: "Careers",
@@ -33,6 +35,7 @@ const descriptions: Record<string, string> = {
     "Follow generation, resolve failures, and review completed drafts.",
   media: "Review illustrations and manage their page associations.",
   "case-studies": "Brainstorm ideas, write from real project facts, and generate images for your portfolio.",
+  portfolio: "Sample projects for each service category: generate, review, edit and publish.",
   leads: "Review enquiries and keep your next actions clear.",
   newsletter: "Manage subscribers and follow email delivery.",
   careers: "Manage verified vacancies and private applications.",
@@ -322,6 +325,7 @@ function ConsoleScreen(props: ScreenProps) {
   if (props.section === "sitemap") return <SiteMap action={props.action} busy={props.busy} />;
   if (props.section === "generation") return <GenerationBoard action={props.action} busy={props.busy} />;
   if (props.section === "case-studies") return <CaseStudies />;
+  if (props.section === "portfolio") return <Portfolio />;
   return <Inventory {...props} />;
 }
 function Loading() {
