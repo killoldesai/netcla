@@ -48,6 +48,12 @@ export function V2ProductIcon({ name, size = 26 }: { name: string; size?: number
 /** URL of a generated v2 image (character, spot icon, scene or thumbnail) shipped in public/assets/v2/img. */
 export const v2img = (name: string) => `/assets/v2/img/${name}.webp`;
 
+/** 256px copy of a character image, for avatars and tiles shown at 128px or less. */
+export const v2imgSm = (name: string) => `/assets/v2/img/${name}-sm.webp`;
+
+/** 512px copy of a character image, for pictures shown at up to 256px. */
+export const v2imgMd = (name: string) => `/assets/v2/img/${name}-md.webp`;
+
 /** Decorative or described v2 image. Pass alt="" when decorative. */
 export function V2Img({ name, alt = "", className, width, height, priority = false }: { name: string; alt?: string; className?: string; width?: number; height?: number; priority?: boolean }) {
   return <img src={v2img(name)} alt={alt} className={className} width={width} height={height} loading={priority ? "eager" : "lazy"} decoding="async" />;
@@ -101,7 +107,7 @@ export function V2CtaBand({ href = "/contact", howHref = "/how-we-work", title =
             <p>{text}</p>
             <span className="tiles" aria-hidden="true">
               {["fullstack", "ai", "devops", "mobile", "lead"].map((c) => (
-                <img key={c} src={v2img(`char-${c}`)} alt="" loading="lazy" />
+                <img key={c} src={v2imgSm(`char-${c}`)} alt="" loading="lazy" />
               ))}
             </span>
           </div>
