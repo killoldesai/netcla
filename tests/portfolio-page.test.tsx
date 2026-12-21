@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import React from "react";
+import fs from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { PortfolioIndex, PortfolioView } from "../src/portfolio-page";
 import type { PublicItem } from "../src/portfolio";
@@ -45,4 +46,26 @@ test("Portfolio detail shows the story, links the service page, carries the disc
   const draft = renderToStaticMarkup(<PortfolioView item={item("a", "software")} preview related={[]} paths={[]} />);
   assert.match(draft, /not published/);
   assert.ok(!/href="\/web-application-development"/.test(draft), "an unpublished service page is not linked");
+});
+
+test("Slugs and browser titles are cut between words, never mid-word", async () => {
+  const { portfolioSlug, portfolioMetaTitle } = await import("../src/portfolio");
+  const long = "Online Tutoring Marketplace MVP Built for a Doha EdTech Entrepreneur";
+  const slug = portfolioSlug(long);
+  assert.ok(slug.length <= 60);
+  assert.equal(slug, "online-tutoring-marketplace-mvp-built-for-a-doha-edtech");
+  assert.equal(portfolioSlug("Computer Vision Property Inspection Tool for a Mumbai Real Estate Agency"), "computer-vision-property-inspection-tool-for-a-mumbai-real");
+  assert.equal(portfolioSlug("Short title here"), "short-title-here");
+  assert.equal(portfolioMetaTitle("Booking app for a dental clinic"), "Booking app for a dental clinic | Netofficials");
+  const title = portfolioMetaTitle(long);
+  assert.ok(title.length <= 65, title);
+  assert.ok(!/\s(for|a|of)( \| Netofficials)?$/i.test(title), title);
+  for (const word of title.replace(" | Netofficials", "").split(" ")) assert.ok(long.split(" ").includes(word), word);
+});
+
+test("The portfolio hero shows the whole screenshot instead of cropping it", () => {
+  const html = renderToStaticMarkup(<PortfolioView item={item("a", "software")} preview={false} related={[]} paths={paths} />);
+  assert.match(html, /class="cs-cover cs-cover--fit"/);
+  const css = fs.readFileSync("public/assets/v2/pages/case-studies.css", "utf8");
+  assert.match(css, /\.cs-cover--fit img \{[^}]*object-fit: contain/);
 });

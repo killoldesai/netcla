@@ -177,7 +177,7 @@ export function PortfolioView({ item, preview, related, paths }: { item: PublicI
           </div>
           {cover && (
             <div className="cs-visual rv">
-              <figure className="cs-cover">
+              <figure className="cs-cover cs-cover--fit">
                 <img src={src(cover)} alt={cover.alt} width={cover.width} height={cover.height} />
               </figure>
             </div>

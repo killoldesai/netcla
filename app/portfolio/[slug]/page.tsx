@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { owner } from "@/auth";
 import { query } from "@/db";
-import { publicItem, relatedItems, pillarById } from "@/portfolio";
+import { publicItem, relatedItems, portfolioMetaTitle } from "@/portfolio";
 import { PortfolioView } from "@/portfolio-page";
 import { caseStudyPaths } from "@/case-study-related";
 import { mediaPath } from "@/media-path";
@@ -25,8 +25,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const image = cover
     ? { url: absoluteUrl(mediaPath({ id: cover.asset_id, name: cover.seo_name ?? undefined })), width: cover.width, height: cover.height, alt: cover.alt }
     : { ...defaultShareImage, url: absoluteUrl(defaultShareImage.url) };
-  const category = pillarById(item.pillar)?.label ?? "Portfolio";
-  const title = `${item.title} | ${category} | Netofficials`.slice(0, 70);
+  const title = portfolioMetaTitle(item.title);
   const description = item.content.summary.slice(0, 160);
   const path = "/portfolio/" + item.slug;
   return {
