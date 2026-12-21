@@ -111,6 +111,19 @@ export const uiStyle = [
   "Currency values use the client's local currency given in the brief. No device frames, no browser chrome, no people, no real brand logos, no watermarks.",
 ].join(" ");
 
+const mobileServiceNames = new Set(["Mobile App Development", "iOS apps", "Android apps", "Flutter", "React Native", "On-demand apps"]);
+/** True when the study is about a phone app, so its screenshots must show phone screens, not a web dashboard. */
+export const isMobileStudy = (services: string[] | undefined) => (services ?? []).some((s) => mobileServiceNames.has(s));
+
+export const mobileUiStyle = [
+  "High-fidelity mobile app design, flat and front-on, as a real shipped iOS or Android app, not an illustration.",
+  "Show TWO or THREE tall portrait phone screens of the same app side by side, each about twice as tall as it is wide, on a soft light background with wide margins. Each screen has a status bar at the top and a bottom tab bar with 4 or 5 icons and short labels.",
+  "Mobile patterns only: stacked cards, list rows with thumbnails, large touch-friendly buttons, bottom sheets, segmented controls. Do NOT draw a left sidebar, a desktop top navigation bar, wide data tables or a browser window.",
+  "Follow the product look given in the brief: same palette, fonts and icon style on every screen.",
+  "Use short, legible English labels and plausible sample numbers. Keep text crisp and correctly spelled.",
+  "No company, client, brand or product names anywhere in the image; labels are generic. Currency values use the client's local currency given in the brief. No phone hardware frames, no people, no real brand logos, no watermarks.",
+].join(" ");
+
 /** The shared look of the case study's product. Generated once, then injected into every UI image prompt. */
 export const designSchema = z.object({
   accent: z.string().trim().regex(/^#[0-9a-fA-F]{6}$/).catch("#4353b3"),
@@ -129,7 +142,9 @@ export async function ensureDesign(studyId: string, force = false): Promise<Desi
   const design = await ask(
     designSchema,
     {
-      task: "Define the single visual identity and sample data of the web app in this case study, so every screenshot of it looks like the same product.",
+      task: isMobileStudy(contentSchema.parse(s.content).services)
+        ? "Define the single visual identity and sample data of the MOBILE APP in this case study, so every phone screenshot of it looks like the same product."
+        : "Define the single visual identity and sample data of the web app in this case study, so every screenshot of it looks like the same product.",
       title: s.title,
       services: c.services,
       industry: c.client?.industry || undefined,
@@ -138,8 +153,12 @@ export async function ensureDesign(studyId: string, force = false): Promise<Desi
       summary: c.summary, solution: c.solution, outcomes: c.outcomes,
       requirements: [
         "accent: one hex colour like #1f6f5c that suits the industry. Avoid default bright blue unless it fits.",
-        "nav: 4-6 left sidebar item labels in display order, matching what this product does (for example Overview, Shipments, Documents, Reports, Settings).",
-        "styleGuide: 70-130 words fixing the look for ALL screens: sidebar width and colour, top bar contents (page title, search field, avatar, no names), page background and card colours, corner radius, font style, chart colours and style, table density, status chip colours.",
+        isMobileStudy(c.services)
+          ? "nav: 4-5 bottom tab bar labels in display order, matching what this app does (for example Home, Bookings, Messages, Profile)."
+          : "nav: 4-6 left sidebar item labels in display order, matching what this product does (for example Overview, Shipments, Documents, Reports, Settings).",
+        isMobileStudy(c.services)
+          ? "styleGuide: 70-130 words fixing the look for ALL phone screens: status bar, bottom tab bar style, header style, background and card colours, corner radius, font style, icon style, button style, chart colours and style, status chip colours. No sidebar."
+          : "styleGuide: 70-130 words fixing the look for ALL screens: sidebar width and colour, top bar contents (page title, search field, avatar, no names), page background and card colours, corner radius, font style, chart colours and style, table density, status chip colours.",
         "dataset: 70-130 words listing the SAME 5-8 entities (reference ids, customer or item names that are generic, no company names), the headline numbers every screen reuses (taken from outcomes where present) and the reporting period, in the local currency.",
         "No company, client, brand or product names anywhere.",
       ],
@@ -158,8 +177,16 @@ export async function saveDesign(studyId: string, input: unknown) {
   return design;
 }
 
-const lookBlock = (d: Design) =>
-  [
+const lookBlock = (d: Design, mobile = false) =>
+  mobile
+    ? [
+        "ALL screens in this set are the SAME mobile app. Keep this look identical. If the screen description names different colours or navigation, ignore that and follow this look.",
+        `Accent colour: ${d.accent}.`,
+        `Always show the same bottom tab bar with these tabs in this order (highlight the tab that matches the screen): ${d.nav.slice(0, 5).join(", ")}. There is no sidebar.`,
+        `Look: ${d.styleGuide}`,
+        `Sample data to reuse: ${d.dataset}`,
+      ].join("\n")
+    : [
     "ALL screens in this set are the SAME product. Keep this look identical. If the screen description names different colours or navigation, ignore that and follow this look.",
     `Accent colour: ${d.accent}.`,
     `Always show the same left sidebar with these items in this order (highlight the item that matches the screen): ${d.nav.join(", ")}. Always show the same top bar.`,
@@ -403,6 +430,9 @@ export async function planImages(id: string, replace: boolean) {
         "prompt for style ui: 60-140 words describing the main content area of one screen of the product. The sidebar, top bar, palette and fonts are applied automatically from productLook, so do not describe them. Reuse the entities and numbers from productLook.dataset. Say what kind of screen it is, which panels it has, the chart types, the table columns and a few example row values, the status chips, and the short labels to show. Never put a company, client or product name in the screen; use generic labels and amounts in the client's local currency. Describe real data and layout, never abstract blobs.",
         "prompt for style illustration: 50-120 words describing shapes, nodes and connections with no text.",
         "Do not ask for people, faces, real brand logos or phone/laptop device frames.",
+        ...(isMobileStudy(content.services)
+          ? ["This is a MOBILE APP. Every style ui prompt must describe phone screens (two or three portrait screens side by side with a bottom tab bar), never a web dashboard, sidebar or wide table. Use ratio 16:9 or 3:2 so the screens sit side by side."]
+          : []),
         "Show the delivered services: for example an admin dashboard for software development, a storefront or catalogue screen for ecommerce, a rankings and traffic report for SEO, a campaign performance screen for PPC. Use the industry's own vocabulary in table columns and labels.",
         "alt: factual description for screen readers, 80-125 characters.",
         "ratio: 16:9 for the cover and wide scenes, 4:3 or 3:2 for inline figures, 1:1 for icons or detail.",
@@ -456,13 +486,14 @@ export async function saveImage(id: string, input: { prompt?: string; alt?: stri
 
 /** Turns the saved prompt into a picture. The brand style is appended unless the prompt already carries its own. */
 export async function generateStudyImage(id: string, useBrandStyle = true) {
-  const [img] = await query("SELECT i.*,s.title,s.slug FROM case_study_images i JOIN case_studies s ON s.id=i.study_id WHERE i.id=$1", [id]);
+  const [img] = await query("SELECT i.*,s.title,s.slug,s.content study_content FROM case_study_images i JOIN case_studies s ON s.id=i.study_id WHERE i.id=$1", [id]);
   if (!img) throw new Error("Image not found");
   const d = await defaults();
   if (!d.imageModel) throw new Error("Choose an image model in Settings first");
-  const look = img.style === "ui" ? lookBlock(await ensureDesign(img.study_id)) : "";
+  const mobile = isMobileStudy(contentSchema.parse(img.study_content).services);
+  const look = img.style === "ui" ? lookBlock(await ensureDesign(img.study_id), mobile) : "";
   const prompt = useBrandStyle
-    ? `${img.prompt}\n\n${look ? look + "\n\n" : ""}Style: ${img.style === "ui" ? uiStyle : imageStyle}\nComposition for a ${img.ratio} frame.`
+    ? `${img.prompt}\n\n${look ? look + "\n\n" : ""}Style: ${img.style === "ui" ? (mobile ? mobileUiStyle : uiStyle) : imageStyle}\nComposition for a ${img.ratio} frame.`
     : img.prompt;
   try {
     const { reference } = await generateHero({
