@@ -49,6 +49,8 @@ export async function GET() {
     "",
     `Enquiries go through ${base}/contact. Each service page describes scope, process, technologies and what affects cost and timeline.`,
     "",
+    `A longer version with each page's short answer and key facts is at ${base}/llms-full.txt.`,
+    "",
   ];
   if (live.has("/")) out.push(...section("Start here", [line("/"), ...(live.has("/services") ? [line("/services")] : [])]));
 
