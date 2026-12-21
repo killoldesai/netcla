@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { query, db } from "./db";
 import type { Content } from "./content";
 import { pages, revisions } from "./schema";
@@ -15,7 +16,8 @@ export type PageRecord = {
   updated_at: string;
   first_published_at: string;
 };
-export async function published(path: string) {
+// Memoised per render so generateMetadata and the page share one query.
+export const published = cache(async function published(path: string) {
   const [p] = await db()
     .select({
       id: pages.id,
@@ -35,7 +37,7 @@ export async function published(path: string) {
     .where(eq(pages.path, path))
     .limit(1);
   return (p as unknown as PageRecord) ?? null;
-}
+});
 export async function preview(id: string, revision?: string) {
   const [p] = await query<PageRecord>(
     "SELECT p.*,r.content,r.id revision_id,r.created_at FROM pages p JOIN revisions r ON r.page_id=p.id AND r.id=COALESCE($2::uuid,p.draft_revision_id) WHERE p.id=$1",

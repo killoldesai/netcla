@@ -60,6 +60,10 @@ export function LeadForm({
     [errors, setErrors] = useState<Record<string, string[]>>({});
   const requestId = useRef<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  const shownAt = useRef(0);
+  React.useEffect(() => {
+    shownAt.current = Date.now();
+  }, []);
   React.useEffect(() => {
     if (!formRef.current) return;
     const service = new URLSearchParams(location.search).get("service");
@@ -99,6 +103,7 @@ export function LeadForm({
     requestId.current ??= crypto.randomUUID();
     const body: Record<string, unknown> = {
       requestId: requestId.current,
+      elapsedMs: shownAt.current ? Date.now() - shownAt.current : undefined,
       landingPage: location.pathname,
       referrer: document.referrer,
       utm: Object.fromEntries(

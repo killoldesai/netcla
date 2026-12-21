@@ -1,3 +1,4 @@
+import { purgePublicPages } from "@/public-cache";
 import { publishPassingDrafts } from "@/admin-publish";
 import { s3Regions, saveStorageSettings, storageSettings, storageSettingsSchema, storageStatus, testStorage } from "@/asset-storage";
 import { effectiveSpec, requiresFaq, specForContent } from "@/prompts/templates";
@@ -209,7 +210,7 @@ export async function GET(request: Request, context: Context) {
     );
   }
 }
-export async function POST(request: Request, context: Context) {
+async function handlePOST(request: Request, context: Context) {
   let owner;
   try {
     owner = await requireOwner();
@@ -346,4 +347,10 @@ function requestClone(request: Request, body: unknown) {
     headers: request.headers,
     body: JSON.stringify(body),
   });
+}
+// Admin changes can alter any public page, so a successful one purges the cache.
+export async function POST(request: Request, context: Context) {
+  const res = await handlePOST(request, context);
+  if (res.status < 400) purgePublicPages();
+  return res;
 }

@@ -1,3 +1,6 @@
+// Admin styles load only under /admin, never on public pages.
+import "../admin.css";
+import "../admin-console.css";
 import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: { default: "Netofficials Admin", template: "%s | Netofficials Admin" },

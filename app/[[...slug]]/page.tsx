@@ -26,7 +26,12 @@ import { homeMeta } from "@/home/copy";
 import { isIndexable, shareImage } from "@/seo-policy";
 import { caseStudyPaths } from "@/case-study-related";
 import { RelatedCaseStudies } from "@/related-case-studies";
-export const dynamic = "force-dynamic";
+// Pages are rendered on first visit and cached. Admin changes purge the cache
+// (src/public-cache.ts); this interval is the backstop for anything else.
+export const revalidate = 600;
+export function generateStaticParams() {
+  return [];
+}
 type Props = { params: Promise<{ slug?: string[] }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!process.env.DATABASE_URL)

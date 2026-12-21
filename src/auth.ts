@@ -43,6 +43,8 @@ export function assertOrigin(request: Request) {
   if (request.headers.get("origin") !== expected)
     throw new Error("Invalid origin");
 }
+// Without a trusted proxy every visitor shares one rate-limit key.
+export const proxyTrusted = () => process.env.TRUST_PROXY === "true";
 export function clientKey(request: Request) {
   if (
     process.env.NODE_ENV === "production" &&

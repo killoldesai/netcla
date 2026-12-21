@@ -287,5 +287,7 @@ export const leadSchema = z
     referrer: z.string().max(1000).optional(),
     utm: z.record(z.string().max(200)).optional(),
     company_url: z.string().max(500).optional(),
+    // Milliseconds between the form appearing and being sent; bots send at once.
+    elapsedMs: z.number().int().min(0).max(86_400_000).optional(),
   })
   .strict();

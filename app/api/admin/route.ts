@@ -1,3 +1,4 @@
+import { purgePublicPages } from "@/public-cache";
 import { publishPage } from "@/admin-publish";
 import { NextResponse } from "next/server";
 import { requireOwner, assertOrigin } from "@/auth";
@@ -218,7 +219,7 @@ export async function GET(req: Request) {
     );
   }
 }
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   try {
     const o = await requireOwner();
     assertOrigin(req);
@@ -356,4 +357,9 @@ export async function POST(req: Request) {
     );
   }
 }
-
+// Admin changes can alter any public page, so a successful one purges the cache.
+export async function POST(req: Request) {
+  const res = await handlePOST(req);
+  if (res.status < 400) purgePublicPages();
+  return res;
+}
