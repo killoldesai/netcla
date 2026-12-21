@@ -209,8 +209,10 @@ test("article pages keep their shape and gain no HowTo or OfferCatalog", () => {
     site: SITE,
     published: "2026-01-02",
   })["@graph"] as Record<string, any>[];
-  const main = byType(graph, "Article")[0];
+  const main = byType(graph, "BlogPosting")[0];
   assert.equal(main.headline, "Custom software development cost");
+  assert.equal(main.name, main.headline);
+  assert.deepEqual(main.mainEntityOfPage, { "@type": "WebPage", "@id": `${SITE}/blog/custom-software-development-cost` });
   assert.deepEqual(main.author, { "@type": "Person", name: "Jane Doe" });
   assert.deepEqual(main.publisher, { "@id": `${SITE}/#organization` });
   assert.equal(main.datePublished, "2026-01-02");

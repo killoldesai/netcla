@@ -106,11 +106,12 @@ export function composeMetaTitle(primary: string, secondary: string[], brand = "
 }
 
 // Fragments that read as filler or as a cut-off phrase once they stand alone in a title.
-const WEAK_PART = new Set([
+export const WEAK_PART = new Set([
   "web", "new", "end-to-end", "model", "container", "wal", "augmented", "businesses", "clients", "online",
   "engineer", "programmer", "consultant", "management", "app", "frontend", "front end", "tech", "system", "pipeline",
+  "senior", "augmented", "clients", "technology", "it", "plus", "staffing",
 ]);
-const DANGLING = new Set(["as", "a", "an", "and", "or", "of", "for", "to", "with", "in", "on", "by"]);
+export const DANGLING = new Set(["as", "a", "an", "and", "or", "of", "for", "to", "with", "in", "on", "by"]);
 
 /** Same word with dots and spaces removed, so "Nodejs" matches "Node.js". */
 const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");

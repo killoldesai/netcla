@@ -1,4 +1,5 @@
 import { mediaPath } from "./media-path";
+import { publicTitle } from "./seo-title";
 import { company, companyProfiles } from "./company";
 import type { Content, Design, DesignNode } from "./content";
 import { breadcrumbs, pillarFor, pillars, sitePage } from "./site-structure";
@@ -126,10 +127,10 @@ export function pageGraph(input: {
   const title = plain(hero?.fields.h1 || content.title);
   const serviceName = plain(content.seo?.serviceType ?? "");
   const main: Record<string, unknown> = {
-    "@type": isArticle ? "Article" : isService ? "Service" : path === "/about" ? "AboutPage" : path === "/contact" ? "ContactPage" : "WebPage",
+    "@type": isArticle ? (path.startsWith("/blog/") ? "BlogPosting" : "Article") : isService ? "Service" : path === "/about" ? "AboutPage" : path === "/contact" ? "ContactPage" : "WebPage",
     "@id": url + "#content",
     url,
-    name: content.seo?.metaTitle || content.title,
+    name: publicTitle(path, content.seo?.metaTitle || content.title),
     description: content.seo?.metaDescription || content.description,
     inLanguage: "en",
     isPartOf: { "@id": websiteId },
@@ -194,6 +195,8 @@ export function pageGraph(input: {
   }
   if (isArticle) {
     main.headline = (hero?.fields.h1 || content.title).slice(0, 110);
+    main.name = main.headline;
+    main.mainEntityOfPage = { "@type": "WebPage", "@id": url };
     main.author = content.author && content.author !== company.founder.name ? { "@type": "Person", name: content.author } : { "@id": base + "/#founder" };
     main.publisher = { "@id": organization["@id"] };
     if (content.seo?.entities.length) main.about = content.seo.entities.slice(0, 8).map((name) => ({ "@type": "Thing", name }));
