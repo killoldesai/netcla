@@ -406,7 +406,7 @@
 .v2 .ftr__b a { color: var(--iron); text-decoration: none; }
 
 /* Motion helpers */
-.v2.js-on .rv { opacity: 0; transform: translateY(30px); transition: opacity .9s var(--ease), transform .9s var(--ease); }
+.v2.js-on .rv { opacity: 0; transform: translateY(14px); transition: opacity .5s var(--ease), transform .5s var(--ease); }
 .v2.js-on .rv.in { opacity: 1; transform: none; }
 
 /* Responsive */
