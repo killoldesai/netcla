@@ -255,6 +255,16 @@ async function handlePOST(req: Request) {
           .parse(b.notes ?? ""),
         id.parse(b.id),
       ]);
+    } else if (action === "lead-delete") {
+      // Permanent. Also drops the lead's queued notification email, if any.
+      const leadId = id.parse(b.id);
+      await transaction(async (tx) => {
+        await tx.query(
+          "DELETE FROM email_outbox WHERE dedupe_key=$1 AND status<>'sent'",
+          ["lead-notification:" + leadId],
+        );
+        await tx.query("DELETE FROM leads WHERE id=$1", [leadId]);
+      });
     } else if (action === "source") {
       await query(
         "INSERT INTO sources(title,url,excerpt,approved) VALUES($1,$2,$3,$4)",
