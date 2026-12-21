@@ -1,3 +1,4 @@
+import { purgePublicPages } from "@/public-cache";
 import { z } from "zod";
 import { serviceGroups } from "@/case-study-catalog";
 import { assertOrigin, requireOwner } from "@/auth";
@@ -31,7 +32,7 @@ export async function GET(request: Request) {
   }
 }
 
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   let owner;
   try {
     owner = await requireOwner();
@@ -113,4 +114,10 @@ export async function POST(request: Request) {
   } catch (error) {
     return json({ error: error instanceof z.ZodError ? "Check the fields and try again (" + error.issues.slice(0, 3).map((i) => i.path.join(".") + ": " + i.message).join("; ") + ")" : error instanceof Error ? error.message : "Request failed" }, 400);
   }
+}
+// Admin changes can alter any public page, so a successful one purges the cache.
+export async function POST(request: Request) {
+  const res = await handlePOST(request);
+  if (res.status < 400) purgePublicPages();
+  return res;
 }

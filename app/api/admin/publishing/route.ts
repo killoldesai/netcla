@@ -1,3 +1,4 @@
+import { purgePublicPages } from "@/public-cache";
 import { specForContent } from "@/prompts/templates";
 import { requireOwner, assertOrigin } from "@/auth";
 import { credentialStatus } from "@/provider-credentials";
@@ -135,7 +136,7 @@ export async function GET(request: Request) {
     );
   }
 }
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   try {
     const owner = await requireOwner();
     assertOrigin(request);
@@ -346,4 +347,10 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
+}
+// Admin changes can alter any public page, so a successful one purges the cache.
+export async function POST(request: Request) {
+  const res = await handlePOST(request);
+  if (res.status < 400) purgePublicPages();
+  return res;
 }

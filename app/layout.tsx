@@ -1,8 +1,6 @@
 import "./globals.css";
 import "./service-family.css";
 import "./public-theme.css";
-import "./admin.css";
-import "./admin-console.css";
 import type { Metadata } from "next";
 import { Analytics } from "@/analytics";
 export const metadata: Metadata = {
