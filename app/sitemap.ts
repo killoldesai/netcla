@@ -1,3 +1,4 @@
+import { isStaging } from "@/staging";
 import { absoluteUrl } from "@/site-url";
 import { publishedPaths } from "@/pages";
 import { isIndexable } from "@/seo-policy";
@@ -5,7 +6,7 @@ import { company } from "@/company";
 import { publicStudies } from "@/case-studies";
 export const dynamic = "force-dynamic";
 export default async function sitemap() {
-  if (!process.env.DATABASE_URL || process.env.STAGING !== "false") return [];
+  if (!process.env.DATABASE_URL || isStaging()) return [];
   const pages = (await publishedPaths()).filter((p) => isIndexable(p.path)).map((p) => ({
     url: absoluteUrl(p.path),
     lastModified: p.updated_at,

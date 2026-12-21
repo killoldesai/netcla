@@ -45,6 +45,13 @@ const config: NextConfig = {
             : [{ key: "Strict-Transport-Security", value: "max-age=31536000" }]),
         ],
       },
+      {
+        // Fonts change rarely; if one is replaced, give the new file a new name.
+        source: "/assets/:file*.woff2",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+        ],
+      },
     ];
   },
 };

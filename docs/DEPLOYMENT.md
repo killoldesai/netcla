@@ -6,7 +6,7 @@ Provide production and staging domains, Neon credentials, Coolify project/VPS ac
 
 Use `DATABASE_URL` with Neon's pooled hostname and SSL for the web and worker. Use `DIRECT_DATABASE_URL` for migrations. The app uses at most five connections per process. Apply migrations once before starting generation.
 
-Required web configuration: `DATABASE_URL`, `SITE_URL` (exact externally visible origin), `STAGING`, and a randomly generated `RATE_LIMIT_SECRET` or `SESSION_SECRET`. Set both secrets to independently generated values of at least 32 bytes. HTTPS is required for deployed session cookies. Set staging to `true` until launch checks pass, and `false` only on the production site.
+Required web configuration: `DATABASE_URL`, `SITE_URL` (exact externally visible origin), `STAGING`, and a randomly generated `RATE_LIMIT_SECRET` or `SESSION_SECRET`. Set both secrets to independently generated values of at least 32 bytes. HTTPS is required for deployed session cookies. Set `STAGING=true` on staging copies and `STAGING=false` on the production site. If `STAGING` is left empty, the site is treated as live only when `SITE_URL` is a real `https://` address (never localhost); any other value counts as staging.
 
 Configure `PROVIDER_ENCRYPTION_KEY` identically for web and worker. Enter AWS region/access keys or the OpenRouter API key in Admin Settings; see [AI credentials](AI-CREDENTIALS.md). Bedrock requires access to the selected Converse-compatible model/inference profile. The application does not switch between these providers. OpenRouter fallback routing is disabled. Models with incompatible output/token parameters fail visibly rather than publishing partial content.
 
@@ -16,7 +16,7 @@ Configure `PROVIDER_ENCRYPTION_KEY` identically for web and worker. Enter AWS re
 
 ### Launch settings
 
-The site stays out of search while `STAGING` is anything other than exactly `false`. When going live, set on the web service:
+The site stays out of search while `STAGING` is `true`, is an unrecognised value, or is empty with a local or non-https `SITE_URL`. When going live, set on the web service:
 
 - `STAGING=false`
 - `SITE_URL=https://netofficials.com` (the https public origin, no trailing slash; the same value drives canonicals, the sitemap, social tags and structured data)

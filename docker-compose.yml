@@ -9,7 +9,7 @@ services:
     environment:
       DATABASE_URL: ${DATABASE_URL}
       SITE_URL: ${SITE_URL}
-      STAGING: ${STAGING:-true}
+      STAGING: ${STAGING:-}
       SESSION_SECRET: ${SESSION_SECRET}
       RATE_LIMIT_SECRET: ${RATE_LIMIT_SECRET}
       TRUST_PROXY: ${TRUST_PROXY:-false}
