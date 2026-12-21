@@ -1,4 +1,5 @@
 "use client";
+import { track } from "./track";
 import { useState } from "react";
 import { V2Icon as Icon } from "./site/v2/ui";
 export function TrackedLink({
@@ -51,6 +52,7 @@ export function NewsletterForm({ enabled, note }: { enabled: boolean; note?: str
           });
           const result = await r.json();
           setStatus(result.message || result.error);
+          if (r.ok) track("sign_up", { method: "newsletter", page_path: location.pathname });
         } catch {
           setStatus("Please try again later.");
         } finally {

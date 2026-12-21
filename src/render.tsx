@@ -1,6 +1,7 @@
 "use client";
 import { MegaNavigation } from "./mega-navigation";
 import { pillarFor } from "./site-structure";
+import { track } from "./track";
 import React, { useState, useRef } from "react";
 import type { Content, Design, DesignNode } from "./content";
 import { RichContent } from "./rich-content";
@@ -124,14 +125,16 @@ export function LeadForm({
       const data = await r.json();
       if (!r.ok) {
         setErrors(data.fields ?? {});
+        track("form_error", {
+          form_name: "enquiry",
+          error_fields: Object.keys(data.fields ?? {}).join(",") || "server",
+          page_path: location.pathname,
+        });
         throw new Error(data.error ?? "Unable to send enquiry");
       }
       setStatus("Your enquiry has been received.");
       if (!data.duplicate) {
-        const win = window as unknown as {
-          gtag?: (...args: unknown[]) => void;
-        };
-        win.gtag?.("event", "generate_lead", {
+        track("generate_lead", {
           service: body.service,
           page: location.pathname,
           pillar: pillarFor(location.pathname)?.id ?? "other",
