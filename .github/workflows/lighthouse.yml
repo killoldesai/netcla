@@ -1,0 +1,29 @@
+name: Lighthouse
+
+# Audits the live site, so it runs on a schedule and on demand rather than on every pull request
+# (a pull request has no deployed copy). Reports are kept as a workflow artifact for 30 days.
+on:
+  schedule:
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lighthouse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Audit key pages (mobile)
+        run: npx --yes @lhci/cli@0.14.x autorun --config=.lighthouserc.json
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: lighthouse-reports
+          path: .lighthouseci
+          retention-days: 30

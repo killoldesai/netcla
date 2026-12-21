@@ -17,3 +17,4 @@ tmp/
 worker.log
 worker.err*
 .runtime-dev.log
+.lighthouseci
