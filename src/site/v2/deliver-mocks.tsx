@@ -1,7 +1,7 @@
 // Decorative product mockups for v2 deliverable visuals (aria-hidden), picked by the content's icon_key.
 // They show abstract UI only: generic interface labels, no claims, numbers or client names. Motion is CSS
 // (public/assets/v2/pages/showcase.css) and stops under prefers-reduced-motion.
-import { TechMark, V2Icon, v2img } from "./ui";
+import { TechMark, V2Icon, v2img, v2dim } from "./ui";
 
 export type Kind = "board" | "billing" | "auth" | "api" | "dashboard" | "pipeline" | "mobile" | "chat" | "shop" | "site" | "roster" | "sector" | "zones" | "hub" | "crew" | "stages" | "plans" | "checklist" | "gallery";
 
@@ -44,7 +44,7 @@ function Bar({ title, tag }: { title: string; tag?: string }) {
 }
 
 export function DeliverMock({ kind, title, stack = [] }: { kind: Kind; title: string; stack?: string[] }) {
-  const ava = (c: string) => <img src={v2img(`char-${c}`)} alt="" />;
+  const ava = (c: string) => <img src={v2img(`char-${c}`)} {...v2dim(v2img(`char-${c}`))} alt="" />;
   switch (kind) {
     case "board":
       return (
@@ -222,7 +222,7 @@ export function DeliverMock({ kind, title, stack = [] }: { kind: Kind; title: st
           <Bar title={title} tag="Profile" />
           <div className="dm-roster">
             <div className="dm-roster__top">
-              <img src={v2img("char-fullstack")} alt="" />
+              <img src={v2img("char-fullstack")} {...v2dim(v2img("char-fullstack"))} alt="" />
               <span>
                 <b>{title}</b>
                 <em>
@@ -302,7 +302,7 @@ export function DeliverMock({ kind, title, stack = [] }: { kind: Kind; title: st
             <div className="dm-crew__grid">
               {roles.map(([c, label], i) => (
                 <span key={c} className="dm-crew__p" style={{ animationDelay: `${i * 0.15}s` }}>
-                  <img src={v2img(`char-${c}`)} alt="" />
+                  <img src={v2img(`char-${c}`)} {...v2dim(v2img(`char-${c}`))} alt="" />
                   <b>{label}</b>
                 </span>
               ))}

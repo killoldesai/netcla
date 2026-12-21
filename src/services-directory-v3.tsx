@@ -11,7 +11,7 @@ import { FAQAccordion, FAQAnswer } from "./v3-sections";
 import { sanitizeRichHTML } from "./rich-text";
 import { breadcrumbs, pillars, sitePages, type PageType, type PillarId, type SitePage } from "./site-structure";
 import { publicDestination } from "./site/footer-data";
-import { V2Crumbs, V2Icon, V2_VERSION, v2img } from "./site/v2/ui";
+import { V2Crumbs, V2Icon, V2_VERSION, v2img, v2dim } from "./site/v2/ui";
 import { HeroScene } from "./site/v2/hero-scenes";
 import { spotForPage } from "./site/v2/spots";
 
@@ -303,7 +303,7 @@ export function ServicesDirectorySections({ content, path, paths, preview = fals
               {areas.map(({ pillar, rows }, i) => (
                 <a key={pillar.id} className={`dir-area dir-area--${TINTS[i % TINTS.length]} rv`} href={`#${pillar.id}`} style={{ transitionDelay: `${(i % 4) * 0.08}s` }}>
                   <span className="dir-area__top">
-                    <img src={v2img(TILE_SPOT[pillar.id])} alt="" loading="lazy" />
+                    <img src={v2img(TILE_SPOT[pillar.id])} {...v2dim(v2img(TILE_SPOT[pillar.id]))} alt="" loading="lazy" />
                     {rows.length > 0 && <small>{countLabel(rows.length)}</small>}
                   </span>
                   <h3>{pillar.label}</h3>
@@ -365,7 +365,7 @@ export function ServicesDirectorySections({ content, path, paths, preview = fals
           <section key={pillar.id} className={band(pillar.id) + " dir-sec"} id={pillar.id} aria-labelledby={`${pillar.id}-h`}>
             <div className="wrap">
               <div className={`dir-pillar dir-pillar--${TINTS[areas.findIndex((a) => a.pillar.id === pillar.id) % TINTS.length]} rv`}>
-                <img src={v2img(TILE_SPOT[pillar.id])} alt="" loading="lazy" />
+                <img src={v2img(TILE_SPOT[pillar.id])} {...v2dim(v2img(TILE_SPOT[pillar.id]))} alt="" loading="lazy" />
                 <div>
                   {rows.length > 0 && <p className="eyebrow">{countLabel(rows.length)}</p>}
                   <h2 className="h2" id={`${pillar.id}-h`}>
@@ -434,7 +434,7 @@ export function ServicesDirectorySections({ content, path, paths, preview = fals
           <div className="wrap">
             <div className="sec__head sec__head--left rv">
               <p className="eyebrow">
-                <img src={v2img("ic-timezone")} alt="" />
+                <img src={v2img("ic-timezone")} {...v2dim(v2img("ic-timezone"))} alt="" />
                 {countLabel(locations.length)}
               </p>
               <h2 className="h2" id="lc-h">
@@ -555,7 +555,7 @@ export function ServicesDirectorySections({ content, path, paths, preview = fals
                       const inner = (
                         <>
                           <span className="dir-area__top">
-                            <img src={v2img(spotForPage(item.values.hub_url ?? "", item.values.hub_name, i))} alt="" loading="lazy" />
+                            <img src={v2img(spotForPage(item.values.hub_url ?? "", item.values.hub_name, i))} {...v2dim(v2img(spotForPage(item.values.hub_url ?? "", item.values.hub_name, i)))} alt="" loading="lazy" />
                           </span>
                           <h3>{item.values.hub_name}</h3>
                           {item.values.hub_body && <p>{item.values.hub_body}</p>}

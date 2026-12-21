@@ -1,7 +1,7 @@
 import { pillar, pillarGroups, sitePage, sitePages, pillars } from "./site-structure";
 import { company } from "./company";
 import { Icon } from "./site/ui";
-import { V2Icon, v2img } from "./site/v2/ui";
+import { V2Icon, v2img, v2dim } from "./site/v2/ui";
 import { PAGE_KIND, relTint, spotForPage } from "./site/v2/spots";
 
 type Link = { path: string; text: string; blurb?: string };
@@ -149,7 +149,7 @@ export function RelatedPages({ path, paths, v2 = false }: { path: string; paths:
                   return (
                     <a key={l.path} className={`rel rel--${relTint(i)} rv`} href={l.path}>
                       <span className="rel__top">
-                        <img className="rel__ico" src={v2img(spotForPage(l.path, l.text, i))} alt="" loading="lazy" />
+                        <img className="rel__ico" src={v2img(spotForPage(l.path, l.text, i))} {...v2dim(v2img(spotForPage(l.path, l.text, i)))} alt="" loading="lazy" />
                         {kind && <span className="rel__tag">{PAGE_KIND[kind] ?? "Page"}</span>}
                       </span>
                       <h3>{l.text}</h3>

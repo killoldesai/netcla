@@ -31,7 +31,7 @@ import { SiteBehaviors } from "./site/behaviors";
 import { V2_PORTED } from "./site/v2-ported";
 import { V2Behaviors } from "./site/v2/behaviors";
 import { V2Footer } from "./site/v2/footer";
-import { V2CtaBand, V2Crumbs, V2Icon, V2IconSprite, V2Styles, V2_VERSION, v2img } from "./site/v2/ui";
+import { V2CtaBand, V2Crumbs, V2Icon, V2IconSprite, V2Styles, V2_VERSION, v2img, v2dim } from "./site/v2/ui";
 import { TechIcon } from "./brand-icon";
 import React, { Fragment } from "react";
 import { PORTED, type Renderer } from "./site/ported";
@@ -668,7 +668,7 @@ export function V3Page({
       const heroArt = s.asset ? (
         <img src={mediaPath(s.asset)} alt={s.asset.alt} width={s.asset.width} height={s.asset.height} className="media rv" loading="eager" decoding="async" />
       ) : pageCss === "careers" ? (
-        <img src={v2img("scene-careers")} alt="Three illustrated characters high five" className="media rv" loading="eager" decoding="async" />
+        <img src={v2img("scene-careers")} {...v2dim(v2img("scene-careers"))} alt="Three illustrated characters high five" className="media rv" loading="eager" decoding="async" />
       ) : pageCss === "404" ? (
         <img src={v2img("scene-404")} alt="Illustrated character holding a map upside down" width={220} height={220} loading="eager" decoding="async" />
       ) : null;

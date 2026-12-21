@@ -1,7 +1,7 @@
 "use client";
 import { Fragment } from "react";
 import { brandId, TechIcon } from "../brand-icon";
-import { V2Icon, V2Img, V2ProductIcon, V2SectionHead, v2img, v2imgMd, v2imgSm } from "../site/v2/ui";
+import { V2Icon, V2Img, V2ProductIcon, V2SectionHead, v2img, v2imgMd, v2imgSm, v2dim } from "../site/v2/ui";
 import {
   faqs,
   hubs,
@@ -414,9 +414,9 @@ export function Team() {
                   return (
                     <article key={role.name} className="rcard">
                       <div className="rcard__img">
-                        <img src={v2imgMd(`char-${role.char}`)} alt={role.alt} loading="lazy" />
+                        <img src={v2imgMd(`char-${role.char}`)} {...v2dim(v2imgMd(`char-${role.char}`))} alt={role.alt} loading="lazy" />
                         <span className="rcard__pill">
-                          <img src={v2imgSm(`char-${role.char}`)} alt="" />
+                          <img src={v2imgSm(`char-${role.char}`)} {...v2dim(v2imgSm(`char-${role.char}`))} alt="" />
                           {role.chip}
                         </span>
                       </div>
