@@ -26,7 +26,7 @@ import { legacyRedirects } from "@/legacy-redirects";
 import { homeMeta } from "@/home/copy";
 import { isIndexable, shareImage } from "@/seo-policy";
 import { caseStudyPaths } from "@/case-study-related";
-import { RelatedCaseStudies } from "@/related-case-studies";
+import { RelatedWork } from "@/related-portfolio";
 // Pages are rendered on first visit and cached. Admin changes purge the cache
 // (src/public-cache.ts); this interval is the backstop for anything else.
 export const revalidate = 600;
@@ -127,7 +127,7 @@ export default async function Page({ params }: Props) {
         vacancies={vacancies as any}
         newsletterEnabled={path === "/blog" && (await newsletterReady())}
         posts={path === "/blog" || path.startsWith("/blog/") ? await blogPosts() : []}
-        relatedStudies={<RelatedCaseStudies path={path} />}
+        relatedStudies={<RelatedWork path={path} />}
         published={p.first_published_at}
         modified={p.created_at}
       />

@@ -78,6 +78,18 @@ test("Portfolio items are generated as disclosed drafts, publish only when compl
     assert.equal((await publicItems("ai")).length, 0);
     assert.ok(await publicItem(item.slug, false));
     assert.deepEqual(await relatedItems(live[0]), []);
+
+    // Service pages and category hubs list the published sample projects that are about them.
+    const { relatedItemsFor } = await import("../src/related-portfolio");
+    assert.deepEqual((await relatedItemsFor(item.service_path)).map((i) => i.slug), [item.slug]);
+    assert.deepEqual((await relatedItemsFor("/custom-software-development")).map((i) => i.slug), [item.slug]);
+    assert.deepEqual(await relatedItemsFor("/mobile-app-development"), []);
+    assert.deepEqual(await relatedItemsFor("/about"), []);
+
+    // The detail page's redirect for older mid-word addresses: the corrected slug is a prefix of the old one.
+    const moved = "SELECT slug FROM portfolio_items WHERE status='published' AND length(slug)>=20 AND $1 LIKE slug||'-%' ORDER BY length(slug) DESC LIMIT 1";
+    assert.equal(((await db.query(moved, [item.slug + "-entr"])).rows[0] as any)?.slug, item.slug);
+    assert.equal((await db.query(moved, ["something-else-entirely-unrelated"])).rows.length, 0);
     assert.equal((await listItems())[0].images, 1);
 
     // The media route's own query must report the cover as published (public) while the item is published.

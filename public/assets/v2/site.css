@@ -1167,3 +1167,6 @@
 .v2 .form--sent h3 { font-size: 26px; }
 .v2 .form--sent p { margin: 8px 0 0; }
 .v2 .form__steps { margin: 6px 0 0; padding-left: 22px; display: grid; gap: 8px; color: var(--ink); }
+
+.v2 .csr__more--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 960px) { .v2 .csr__more--three { grid-template-columns: minmax(0, 1fr); } }

@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
 import { owner } from "@/auth";
 import { query } from "@/db";
@@ -40,8 +40,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function Page({ params }: Props) {
   if (!process.env.DATABASE_URL) notFound();
-  const found = await load((await params).slug);
-  if (!found) notFound();
+  const slug = (await params).slug;
+  const found = await load(slug);
+  if (!found) {
+    // Older addresses were cut mid-word, so the corrected slug is a prefix of the old one: send them to the new address.
+    const [moved] = await query(
+      "SELECT slug FROM portfolio_items WHERE status='published' AND length(slug)>=20 AND $1 LIKE slug||'-%' ORDER BY length(slug) DESC LIMIT 1",
+      [slug],
+    ).catch(() => []);
+    if (moved) permanentRedirect("/portfolio/" + moved.slug);
+    notFound();
+  }
   const [pagePaths, extra, related] = await Promise.all([
     query("SELECT path FROM pages WHERE published_revision_id IS NOT NULL").then((r) => r.map((p) => p.path as string)),
     caseStudyPaths(),
