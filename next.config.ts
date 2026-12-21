@@ -11,7 +11,9 @@ const contentSecurityPolicy = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  `connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com${dev ? " ws: wss:" : ""}`,
+  // GA4 sends hits to regional google-analytics.com hosts, and to
+  // doubleclick.net / google.com when Google signals is turned on.
+  `connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://stats.g.doubleclick.net https://www.google.com${dev ? " ws: wss:" : ""}`,
   "frame-src 'self'",
   "frame-ancestors 'self'",
   "base-uri 'self'",

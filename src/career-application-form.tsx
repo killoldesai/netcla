@@ -1,4 +1,5 @@
 "use client";
+import { track } from "./track";
 import { useState } from "react";
 export function CareerApplicationForm({
   id,
@@ -29,6 +30,7 @@ export function CareerApplicationForm({
           });
           const result = await response.json();
           setStatus(result.message || result.error);
+          if (response.ok) track("job_application", { job_title: title, page_path: location.pathname });
         } catch {
           setStatus("Unable to submit. Please try again.");
         } finally {
