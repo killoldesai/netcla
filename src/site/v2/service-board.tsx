@@ -3,7 +3,7 @@
 // Rows are the page's deliverables and the weekly update lists its process steps. Statuses move along on a timer
 // like a live board. Decorative only (aria-hidden); honours prefers-reduced-motion.
 import { useEffect, useState } from "react";
-import { V2Icon, v2img } from "./ui";
+import { V2Icon, v2img, v2imgSm } from "./ui";
 
 type Status = "work" | "review" | "done" | "none";
 const LABEL: Record<Status, string> = { work: "Working on it", review: "In review", done: "Done", none: "Up next" };
@@ -74,7 +74,7 @@ export function ServiceBoard({ title, rows, steps, role = "Full stack developer"
     return (
       <div key={task} className="tr">
         <span>{task}</span>
-        <span className="who"><img src={v2img(`char-${OWNERS[i % OWNERS.length]}`)} alt="" /></span>
+        <span className="who"><img src={v2imgSm(`char-${OWNERS[i % OWNERS.length]}`)} alt="" /></span>
         <span className={`st st--${s}`}>{LABEL[s]}</span>
         <span><i className="bar"><b style={{ width: ready || reduce ? `${PCT[s]}%` : "0%", background: s === "done" ? "var(--s-done)" : undefined }} /></i></span>
       </div>
@@ -85,7 +85,7 @@ export function ServiceBoard({ title, rows, steps, role = "Full stack developer"
     <div className="hstage sb-stage" aria-hidden="true">
       <div className="hstage__in">
         <div className="rolecard">
-          <img src={v2img(`char-${OWNERS[Math.max(0, status.findIndex((s) => s === "work")) % OWNERS.length]}`)} alt="" />
+          <img src={v2imgSm(`char-${OWNERS[Math.max(0, status.findIndex((s) => s === "work")) % OWNERS.length]}`)} alt="" />
           <span>
             <b>{role}</b>
             <span className="typing">{typed}</span>

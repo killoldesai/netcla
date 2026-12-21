@@ -4,7 +4,7 @@ import { sanitizeRichHTML } from "./rich-text";
 import { TrackedLink } from "./v3-interactions";
 import { breadcrumbs, pillarFor, sitePage, sitePages } from "./site-structure";
 import { familyOf } from "./prompts/templates";
-import { V2Art, V2Crumbs, V2Icon, V2Img, V2_VERSION, TechMark, v2img, type V2IconName } from "./site/v2/ui";
+import { V2Art, V2Crumbs, V2Icon, V2Img, V2_VERSION, TechMark, v2img, v2imgSm, type V2IconName } from "./site/v2/ui";
 import { PAGE_KIND, relTint, spotForPage } from "./site/v2/spots";
 import { ServiceBoard } from "./site/v2/service-board";
 import { HeroScene, hireChar, hireRole, sceneFor } from "./site/v2/hero-scenes";
@@ -1300,7 +1300,7 @@ export function SkeletonSections({ content, path, paths, preview = false, linkMa
             <Fragment key={r.title}>
               <span>{r.title}</span>
               <span className="tiles">
-                <img src={v2img(`char-${["fullstack", "ai", "devops", "mobile", "design", "lead"][i % 6]}`)} alt="" />
+                <img src={v2imgSm(`char-${["fullstack", "ai", "devops", "mobile", "design", "lead"][i % 6]}`)} alt="" />
               </span>
             </Fragment>
           ))}

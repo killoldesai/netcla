@@ -11,19 +11,19 @@ export function SoftwareMock() {
       <div className="kb">
         <div className="kb__col">
           <span className="kb__h" style={{ background: "var(--s-none)" }}>To do</span>
-          <span className="kb__c kb__c--move">Orders API<V2Img name="char-cloud" /></span>
-          <span className="kb__c">Admin roles<V2Img name="char-fullstack" /></span>
-          <span className="kb__c">Billing export<V2Img name="char-cloud" /></span>
+          <span className="kb__c kb__c--move">Orders API<V2Img name="char-cloud-sm" /></span>
+          <span className="kb__c">Admin roles<V2Img name="char-fullstack-sm" /></span>
+          <span className="kb__c">Billing export<V2Img name="char-cloud-sm" /></span>
         </div>
         <div className="kb__col">
           <span className="kb__h" style={{ background: "var(--s-work)" }}>Working on it</span>
-          <span className="kb__c">Customer portal<V2Img name="char-design" /></span>
-          <span className="kb__c">CRM sync<V2Img name="char-fullstack" /></span>
+          <span className="kb__c">Customer portal<V2Img name="char-design-sm" /></span>
+          <span className="kb__c">CRM sync<V2Img name="char-fullstack-sm" /></span>
         </div>
         <div className="kb__col">
           <span className="kb__h" style={{ background: "var(--s-done)" }}>Done</span>
-          <span className="kb__c">Login flow<V2Img name="char-fullstack" /></span>
-          <span className="kb__c">Invoices<V2Img name="char-cloud" /></span>
+          <span className="kb__c">Login flow<V2Img name="char-fullstack-sm" /></span>
+          <span className="kb__c">Invoices<V2Img name="char-cloud-sm" /></span>
         </div>
       </div>
     </div>

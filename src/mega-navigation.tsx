@@ -479,7 +479,7 @@ export function MegaNavigation(props: MegaNavigationProps) {
         <div className="nm-footer">
           <span className="nm-footer-av" aria-hidden="true">
             {["char-lead", "char-fullstack", "char-design"].map((c) => (
-              <img key={c} src={`/assets/v2/img/${c}.webp`} alt="" width={36} height={36} loading="lazy" />
+              <img key={c} src={`/assets/v2/img/${c}-sm.webp`} alt="" width={36} height={36} loading="lazy" />
             ))}
           </span>
           <span>Not sure where to start?</span>
