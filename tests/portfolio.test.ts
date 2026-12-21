@@ -104,3 +104,43 @@ test("Portfolio items are generated as disclosed drafts, publish only when compl
     await db.close();
   }
 });
+
+test("Live projects are hand-written, need a screenshot and the live address, and carry no sample disclaimer", async () => {
+  process.env.PERSISTENT_ASSET_DIR = fs.mkdtempSync((await import("node:os")).tmpdir() + "/pf-assets-");
+  const db = new PGlite();
+  for (const f of fs.readdirSync("db").filter((x) => x.endsWith(".sql")).sort())
+    await db.exec(fs.readFileSync("db/" + f, "utf8").replace("CREATE EXTENSION IF NOT EXISTS pgcrypto;", ""));
+  (pg.Pool.prototype as any).query = (sql: string, params?: unknown[]) => db.query(sql, params as any);
+  try {
+    const sharp = (await import("sharp")).default;
+    const { createLiveItem, uploadItemImage, setStatus, publicItems, relatedItems, LIVE_NOTE } = await import("../src/portfolio");
+    await assert.rejects(() => createLiveItem({ title: "Tripstor", url: "http://insecure.example", summary: "x".repeat(30), about: "y".repeat(30), offers: "z".repeat(30) }), /https/);
+    const row = await createLiveItem({
+      title: "Tripstor: custom holidays from India", url: "https://tripstor.com", industry: "Travel",
+      summary: "A holiday planning site with flexible itineraries and visa guides.", about: "A holiday planner for travellers in India.", offers: "Itineraries with prices, filters and a way to ask for changes.",
+      features: ["Itineraries by budget", "Visa guides"],
+    });
+    assert.equal(row.origin, "live");
+    assert.equal(row.status, "draft");
+    assert.equal((row.content as any).disclosure, LIVE_NOTE);
+    assert.ok(!/Illustrative/.test((row.content as any).disclosure));
+    await assert.rejects(() => setStatus(row.id, "published"), /cover screenshot/);
+
+    const png = await sharp({ create: { width: 1200, height: 700, channels: 3, background: "#4338ca" } }).png().toBuffer();
+    await assert.rejects(() => uploadItemImage(row.id, "cover", png.toString("base64"), "short"), /alt text/);
+    await assert.rejects(() => uploadItemImage(row.id, "cover", Buffer.from("not an image").toString("base64"), "Home page of the site"), /PNG, JPEG or WebP/);
+    const img = await uploadItemImage(row.id, "cover", "data:image/png;base64," + png.toString("base64"), "Home page of the site with a holiday search");
+    assert.equal(img.slot, "cover");
+    await uploadItemImage(row.id, "cover", png.toString("base64"), "Home page of the site, second upload");
+    assert.equal(((await db.query("SELECT count(*)::int n FROM portfolio_images WHERE item_id=$1", [row.id])).rows[0] as any).n, 1, "a new upload replaces the slot");
+
+    await setStatus(row.id, "published");
+    const live = await publicItems();
+    assert.equal(live.length, 1);
+    assert.equal(live[0].origin, "live");
+    assert.equal(live[0].content.liveUrl, "https://tripstor.com");
+    assert.deepEqual(await relatedItems(live[0]), []);
+  } finally {
+    await db.close();
+  }
+});

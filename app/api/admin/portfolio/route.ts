@@ -4,7 +4,7 @@ import { assertOrigin, requireOwner } from "@/auth";
 import { query } from "@/db";
 import { boundedJSON } from "@/request-limits";
 import { industryOptions, locationOptions } from "@/case-studies";
-import { generateItem, generatePortfolioImage, getItem, listItems, pillars, removeItem, saveImagePrompt, saveItem, servicesFor, setStatus } from "@/portfolio";
+import { createLiveItem, uploadItemImage, generateItem, generatePortfolioImage, getItem, listItems, pillars, removeItem, saveImagePrompt, saveItem, servicesFor, setStatus } from "@/portfolio";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -45,7 +45,7 @@ async function handlePOST(request: Request) {
     return json({ error: "Sign in to continue" }, 401);
   }
   try {
-    const body = (await boundedJSON(request, 100_000)) as any;
+    const body = (await boundedJSON(request, 6_500_000)) as any;
     const audit = (action: string, entity: string) =>
       query("INSERT INTO audit_events(owner_id,action,entity_id) VALUES($1,$2,$3)", [owner.id, "portfolio:" + action, entity]);
     switch (body.action) {
@@ -56,6 +56,16 @@ async function handlePOST(request: Request) {
         const item = await generateItem(input);
         await audit("generate", item.id);
         return json({ item });
+      }
+      case "create-live": {
+        const item = await createLiveItem(body.input);
+        await audit("create-live", item.id);
+        return json({ item });
+      }
+      case "upload-image": {
+        const image = await uploadItemImage(id.parse(body.id), z.string().parse(body.slot), z.string().max(6_000_000).parse(body.data), z.string().parse(body.alt ?? ""));
+        await audit("upload", image.id);
+        return json({ image });
       }
       case "generate-image": {
         const image = await generatePortfolioImage(id.parse(body.id));
