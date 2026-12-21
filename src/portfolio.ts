@@ -275,6 +275,8 @@ const liveInput = z.object({
   offers: z.string().trim().min(20).max(1200),
   features: z.array(z.string().trim().min(2).max(100)).max(4).default([]),
   industry: z.string().trim().max(60).default(""),
+  /** Left empty when the project is not tied to one place; the page then shows no location. */
+  location: z.string().trim().max(60).default(""),
   pillar: z.enum(pillarIds).default("web"),
 });
 
@@ -289,8 +291,8 @@ export async function createLiveItem(input: unknown) {
   for (let n = 2; (await query("SELECT 1 FROM portfolio_items WHERE slug=$1", [slug])).length; n++) slug = `${base}-${n}`;
   const [{ n: sort }] = await query("SELECT count(*)::int n FROM portfolio_items WHERE origin='live'");
   const [row] = await query(
-    "INSERT INTO portfolio_items(slug,title,pillar,service,service_path,industry,location,origin,content,sort) VALUES($1,$2,$3,'','',$4,'India','live',$5,$6) RETURNING *",
-    [slug, plainDashes(v.title), v.pillar, v.industry, JSON.stringify(content), sort],
+    "INSERT INTO portfolio_items(slug,title,pillar,service,service_path,industry,location,origin,content,sort) VALUES($1,$2,$3,'','',$4,$5,'live',$6,$7) RETURNING *",
+    [slug, plainDashes(v.title), v.pillar, v.industry, plainDashes(v.location), JSON.stringify(content), sort],
   );
   return row;
 }

@@ -121,6 +121,7 @@ test("Live projects are hand-written, need a screenshot and the live address, an
       features: ["Itineraries by budget", "Visa guides"],
     });
     assert.equal(row.origin, "live");
+    assert.equal(row.location, "", "a live project has no location unless one is given");
     assert.equal(row.status, "draft");
     assert.equal((row.content as any).disclosure, LIVE_NOTE);
     assert.ok(!/Illustrative/.test((row.content as any).disclosure));
