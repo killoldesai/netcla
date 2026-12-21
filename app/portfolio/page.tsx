@@ -14,10 +14,14 @@ const cms = { params: Promise.resolve({ slug: ["portfolio"] }) };
 const published = () => publicItems().catch(() => []);
 
 export async function generateMetadata(): Promise<Metadata> {
-  if (!(await published()).length) return cmsMetadata(cms);
+  const items = await published();
+  if (!items.length) return cmsMetadata(cms);
+  const live = items.some((i) => i.origin === "live");
   return {
-    title: "Portfolio of Sample Projects | Netofficials",
-    description: "Sample projects for each service category: the problem, what was built and the outcome. Clients are not named and figures are examples.",
+    title: live ? "Portfolio: Live Projects and Samples | Netofficials" : "Portfolio of Sample Projects | Netofficials",
+    description: live
+      ? "Sites Netofficials owns and runs, plus sample projects for each service category. Samples do not name clients and their figures are examples."
+      : "Sample projects for each service category: the problem, what was built and the outcome. Clients are not named and figures are examples.",
     alternates: { canonical: "/portfolio" },
   };
 }

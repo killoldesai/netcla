@@ -52,8 +52,8 @@ export function PortfolioIndex({ items, active, paths }: { items: PublicItem[]; 
         "@type": "CollectionPage",
         "@id": base + "#page",
         url: base,
-        name: "Portfolio of sample projects",
-        description: "Sample projects by service category: the problem, what was built and the outcome.",
+        name: live.length ? "Portfolio: live projects and samples" : "Portfolio of sample projects",
+        description: live.length ? "Sites Netofficials owns and runs, and sample projects by service category." : "Sample projects by service category: the problem, what was built and the outcome.",
         isPartOf: { "@id": absoluteUrl("/") + "#website" },
         publisher: { "@id": absoluteUrl("/") + "#organization" },
         mainEntity: {
