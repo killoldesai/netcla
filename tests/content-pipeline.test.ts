@@ -125,5 +125,5 @@ test("structured data includes organisation, service, breadcrumbs and FAQ", () =
   assert.deepEqual(graph[3].itemListElement.map((i: any) => i.item), ["https://example.com", "https://example.com/mobile-app-development", "https://example.com/flutter-app-development"]);
   assert.equal(graph[4].mainEntity[0].acceptedAnswer.text, "Answer");
   const article = pageGraph({ path: "/blog/custom-software-development-cost", content, site: "https://example.com" })["@graph"] as any[];
-  assert.equal(article[2]["@type"], "Article");
+  assert.equal(article[2]["@type"], "BlogPosting");
 });

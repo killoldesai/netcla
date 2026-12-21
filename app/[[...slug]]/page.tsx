@@ -1,4 +1,5 @@
 import { siteUrl } from "@/site-url";
+import { publicTitle } from "@/seo-title";
 import { blogPosts } from "@/blog-posts";
 import { published, publishedPaths, publishedListing } from "@/pages";
 import { getDesign, pagePath } from "@/designs";
@@ -48,13 +49,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         ? directoryMetadata
         : p.content;
   const image = shareImage(p.content);
+  const title = publicTitle(p.path, meta.title);
   return {
-    title: meta.title,
+    title,
     description: meta.description,
     alternates: { canonical: p.path },
     ...(isIndexable(p.path) ? {} : { robots: { index: false, follow: true } }),
     openGraph: {
-      title: meta.title,
+      title,
       description: meta.description,
       url: p.path,
       siteName: "Netofficials",
@@ -64,7 +66,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     },
     twitter: {
       card: "summary_large_image",
-      title: meta.title,
+      title,
       description: meta.description,
       images: [image.url],
     },

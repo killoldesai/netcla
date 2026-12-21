@@ -194,7 +194,7 @@ export function runContentQA(content: Content, path: string): QAReport {
     let check: QACheck;
     try {
       const graph = (pageGraph({ path, content, site: "https://example.com" })["@graph"] ?? []) as Record<string, any>[];
-      const main = graph.some((n) => ["Service", "Article", "WebPage", "AboutPage", "ContactPage", "CollectionPage"].includes(n["@type"]));
+      const main = graph.some((n) => ["Service", "Article", "BlogPosting", "WebPage", "AboutPage", "ContactPage", "CollectionPage"].includes(n["@type"]));
       const trail = graph.some((n) => n["@type"] === "BreadcrumbList");
       const faqNode = graph.find((n) => n["@type"] === "FAQPage");
       const pairs = sections.flatMap((s) =>
