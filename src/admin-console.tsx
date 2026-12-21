@@ -2,6 +2,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AISettings } from "./ai-settings";
+import { providerIds } from "./provider-list";
 import { ConsoleEditor } from "./admin-console-editor";
 import { legacyAdminReturn } from './admin-return';
 import { SiteMap } from "./admin/site-map";
@@ -1020,8 +1021,11 @@ export function GenerationForm({
       <label>
         Text provider
         <select value={provider} onChange={(e) => setProvider(e.target.value)}>
-          <option>openrouter</option>
-          <option>bedrock</option>
+          {providerIds.map((id) => (
+            <option key={id} value={id}>
+              {id}
+            </option>
+          ))}
         </select>
       </label>
       <label>
@@ -1645,8 +1649,11 @@ function GenerationDefaults({ data, action, busy }: any) {
             "openrouter"
           }
         >
-          <option>openrouter</option>
-          <option>bedrock</option>
+          {providerIds.map((id) => (
+            <option key={id} value={id}>
+              {id}
+            </option>
+          ))}
         </select>
       </label>
       <label>

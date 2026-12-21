@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { providerLabel } from "./provider-list";
 export function CredentialSettings({
   provider,
   configured,
@@ -52,7 +53,9 @@ export function CredentialSettings({
   return (
     <form onSubmit={save} className="ai-test-state">
       <strong>
-        {provider === "bedrock" ? "AWS credentials" : "OpenRouter API key"}
+        {provider === "bedrock"
+          ? "AWS credentials"
+          : providerLabel(provider) + " key"}
       </strong>
       <p>
         {configured
@@ -107,7 +110,7 @@ export function CredentialSettings({
         </>
       ) : (
         <label>
-          OpenRouter API key
+          {providerLabel(provider)} API key
           <input
             type="password"
             autoComplete="new-password"
