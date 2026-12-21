@@ -101,7 +101,24 @@ const generated = z.object({
     .transform((a) => a.slice(0, 2)),
 });
 
-const slugOf = (title: string) => seoFilename(title).slice(0, 60) || "portfolio-item";
+/** Keyword slug of at most 60 characters, cut between words so it never ends mid-word. */
+export function portfolioSlug(title: string) {
+  const full = seoFilename(title);
+  if (full.length <= 60) return full || "portfolio-item";
+  const cut = full.slice(0, 60);
+  return cut.slice(0, cut.lastIndexOf("-")) || cut;
+}
+const slugOf = portfolioSlug;
+
+const DANGLING = /\s+(a|an|the|for|of|to|and|or|with|in|on|by|from|at|as|into|its|their)$/i;
+/** Browser title: the project title with the brand when it fits in 65 characters, else the title cut at a word. */
+export function portfolioMetaTitle(title: string) {
+  const brand = " | Netofficials";
+  if (title.length + brand.length <= 65) return title + brand;
+  let body = fit(title, 65 - brand.length);
+  while (DANGLING.test(body)) body = body.replace(DANGLING, "");
+  return (body + brand).length <= 65 ? body + brand : fit(title, 65);
+}
 async function uniqueSlug(title: string) {
   const base = slugOf(title);
   for (let n = 0; n < 50; n++) {
@@ -148,13 +165,13 @@ export async function generateItem(input: { pillar: string; service?: string; in
       alreadyCovered: existing,
       requirements: [
         "The scenario is fictional and will be shown as an illustrative sample. Never name the client, business, product or any person. 'client' describes who they are, for example 'an independent restaurant owner in Dubai'.",
-        "title: a specific project title with no name in it, naming what was built and for whom, at most 90 characters. Different from alreadyCovered.",
+        "title: a specific project title with no name in it, naming what was built and for whom, at most 70 characters. Different from alreadyCovered.",
         "summary: 1-2 complete sentences, at most 220 characters, for a card.",
         "problem: 1-2 short paragraphs. built: 1-2 short paragraphs on what Netofficials built and how the service was used. outcome: 1 short paragraph with modest, qualitative or lightly quantified results. No dramatic percentages, no quotes, no awards.",
         "highlights: 3-4 short feature or result phrases of at most 80 characters.",
-        "techStack: 4-8 real technologies that suit the service and the project (for example 'Next.js', 'PostgreSQL', 'AWS'). duration: a short phrase such as '5 months'.",
-        "look: 40-80 words fixing one shared visual identity for both images: accent hex colour, background and card colours, corner radius, font style, chart style and the same entities and headline numbers.",
-        "images: exactly two. First slot 'cover', ratio 16:9. Second slot 'detail', ratio 4:3. Each prompt is 50-120 words describing the screen content: panels, chart types, table columns, a few example row values, status chips and short labels, using the industry's own vocabulary and the local currency. Do not repeat the look text; it is added automatically. Both screens belong to the same product.",
+        "techStack: 4-8 real technologies that suit the service and the project (for example 'Next.js', 'PostgreSQL', 'AWS'), with one coherent hosting or cloud choice and no duplicates, and only payment gateways that really operate in the client's country. duration: a short phrase such as '5 months'.",
+        "look: 40-80 words fixing one shared visual identity for both images: accent hex colour, sidebar colour and width, background and card colours, corner radius, font style, chart style and the same entities and headline numbers. Both screens must use this identical sidebar and palette.",
+        "images: exactly two. First slot 'cover', ratio 16:9. Second slot 'detail', ratio 4:3. Each prompt is 50-120 words describing the screen content: panels, chart types, table columns, a few example row values, status chips and short labels, using the industry's own vocabulary and the local currency. Do not repeat the look text; it is added automatically. Both screens belong to the same product. Never put any name in a screen: no business, property, client, brand or person names. Use ids, codes and roles instead (for example 'Order 1042', 'Tutor T-011', 'Unit 4B').",
         "alt: factual description for screen readers, 80-125 characters.",
         `What the images show for this category: ${cfg.look}`,
         "Write plain, specific sentences. No em dashes, no slogans, no hype words, no rhetorical questions.",

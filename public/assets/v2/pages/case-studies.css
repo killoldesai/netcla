@@ -145,3 +145,5 @@
 .v2 .cs-filter .cs-filter__link:hover { background: var(--violet-wash); }
 .v2 .cs-filter .cs-filter__link[aria-current="page"] { background: var(--ink); color: #fff; }
 .v2 .cs-disclosure-note { margin: 36px 0 0; font-size: 14px; }
+/* portfolio hero: show the whole wide screenshot instead of cropping its right edge */
+.v2 .cs-visual .cs-cover--fit img { aspect-ratio: auto; object-fit: contain; }
