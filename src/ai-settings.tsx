@@ -2,6 +2,7 @@
 import { useState } from "react";
 import type { ModelChoice } from "./model-catalog";
 import { CredentialSettings } from "./credential-settings";
+import { providerIds, providerLabel, providerLabels } from "./provider-list";
 export function AISettings({
   saved,
   lastTest,
@@ -86,11 +87,7 @@ export function AISettings({
       <div className="ai-saved-model">
         <span>Saved default</span>
         <strong>
-          {saved
-            ? saved.provider === "bedrock"
-              ? "AWS Bedrock"
-              : "OpenRouter"
-            : "No default selected"}
+          {saved ? providerLabel(saved.provider) : "No default selected"}
         </strong>
         {saved && <code>{saved.model}</code>}
       </div>
@@ -109,8 +106,11 @@ export function AISettings({
             setError("");
           }}
         >
-          <option value="openrouter">OpenRouter</option>
-          <option value="bedrock">AWS Bedrock</option>
+          {providerIds.map((id) => (
+            <option key={id} value={id}>
+              {providerLabels[id]}
+            </option>
+          ))}
         </select>
       </label>
       <p
@@ -192,7 +192,9 @@ export function AISettings({
           placeholder={
             provider === "bedrock"
               ? "Enter a model ID or inference profile ID"
-              : "provider/model-id"
+              : provider === "anthropic"
+                ? "claude-sonnet-5-5"
+                : "provider/model-id"
           }
         />
       </label>

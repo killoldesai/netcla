@@ -1,4 +1,5 @@
 import { purgePublicPages } from "@/public-cache";
+import { providerIds } from "@/provider-list";
 import { publishPassingDrafts } from "@/admin-publish";
 import { s3Regions, saveStorageSettings, storageSettings, storageSettingsSchema, storageStatus, testStorage } from "@/asset-storage";
 import { effectiveSpec, requiresFaq, specForContent } from "@/prompts/templates";
@@ -243,7 +244,7 @@ async function handlePOST(request: Request, context: Context) {
     if (resource === "settings" && body.action === "defaults") {
       const defaults = z
         .object({
-          provider: z.enum(["bedrock", "openrouter"]),
+          provider: z.enum(providerIds),
           model: z.string().min(1).max(200),
           imageModel: z.string().min(1).max(200),
           imageQuality: z.enum(["auto","low","medium","high","xhigh","max"]).default("medium"),

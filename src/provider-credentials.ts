@@ -3,6 +3,10 @@ import { z } from "zod";
 import { query } from "./db";
 export const credentialsSchema = z.discriminatedUnion("provider", [
   z.object({
+    provider: z.literal("anthropic"),
+    apiKey: z.string().trim().min(10).max(2048),
+  }),
+  z.object({
     provider: z.literal("openrouter"),
     apiKey: z.string().trim().min(10).max(2048),
   }),
@@ -79,7 +83,11 @@ export async function providerCredentials(provider: string) {
   if (!row)
     throw new Error(
       "Save " +
-        (provider === "bedrock" ? "AWS Bedrock" : "OpenRouter") +
+        (provider === "bedrock"
+          ? "AWS Bedrock"
+          : provider === "anthropic"
+            ? "Anthropic API"
+            : "OpenRouter") +
         " credentials in Admin Settings first",
     );
   return openCredentials(provider, row.value);
@@ -97,10 +105,11 @@ export async function saveProviderCredentials(input: unknown) {
 }
 export async function credentialStatus() {
   const rows = await query(
-    "SELECT key FROM settings WHERE key IN ('provider_credentials_bedrock','provider_credentials_openrouter')",
+    "SELECT key FROM settings WHERE key IN ('provider_credentials_bedrock','provider_credentials_openrouter','provider_credentials_anthropic')",
   );
   return {
     bedrock: rows.some((r) => r.key.endsWith("bedrock")),
     openrouter: rows.some((r) => r.key.endsWith("openrouter")),
+    anthropic: rows.some((r) => r.key.endsWith("anthropic")),
   };
 }

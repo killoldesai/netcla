@@ -45,6 +45,28 @@ export async function modelCatalog(
   }
   const credentials =
     suppliedCredentials ?? (await providerCredentials(provider));
+  if (credentials.provider === "anthropic") {
+    const response = await fetch("https://api.anthropic.com/v1/models?limit=1000", {
+      headers: {
+        "x-api-key": credentials.apiKey,
+        "anthropic-version": "2023-06-01",
+      },
+      signal: AbortSignal.timeout(15000),
+    });
+    if (response.status === 401 || response.status === 403)
+      throw new Error("Anthropic rejected the saved API key");
+    if (!response.ok) throw new Error("Anthropic model catalog unavailable");
+    const body = await response.json();
+    const models: ModelChoice[] = (body.data ?? []).map((m: any) => ({
+      id: m.id,
+      name: m.display_name ?? m.id,
+      kind: "Model",
+    }));
+    return {
+      models: models.sort((a, b) => a.name.localeCompare(b.name)),
+      warnings: [] as string[],
+    };
+  }
   if (credentials.provider !== "bedrock")
     throw new Error("Provider credentials do not match");
   const client = new BedrockClient({
