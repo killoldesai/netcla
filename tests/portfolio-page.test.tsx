@@ -8,10 +8,10 @@ import type { PublicItem } from "../src/portfolio";
 
 const image = (slot: string, id: string) => ({ id, slot, alt: `${slot} screen of a booking app`, ratio: "16:9", asset_id: id, width: 1536, height: 864, seo_name: `${slot}-booking-app` });
 const item = (slug: string, pillar: PublicItem["pillar"]): PublicItem => ({
-  slug, title: `Booking app ${slug}`, pillar, service: "Web applications", servicePath: "/web-application-development", industry: "Healthcare", location: "Dubai, UAE",
+  origin: "auto", slug, title: `Booking app ${slug}`, pillar, service: "Web applications", servicePath: "/web-application-development", industry: "Healthcare", location: "Dubai, UAE",
   content: {
     summary: "A booking app for a clinic.", client: "a dental clinic owner in Dubai", problem: "Paper diaries.\n\nDouble bookings.", built: "Online booking and reminders.", outcome: "Fewer missed visits.",
-    highlights: ["Online booking", "Reminders"], techStack: ["Next.js", "PostgreSQL"], duration: "4 months", look: "Teal", disclosure: "Illustrative scenario with sample data.",
+    highlights: ["Online booking", "Reminders"], techStack: ["Next.js", "PostgreSQL"], duration: "4 months", look: "Teal", disclosure: "Illustrative scenario with sample data.", liveUrl: "",
   },
   publishedAt: "2026-12-22T00:00:00.000Z",
   images: [image("cover", "11111111-1111-4111-8111-111111111111"), image("detail", "22222222-2222-4222-8222-222222222222")],
@@ -23,7 +23,7 @@ test("Portfolio index lists cards, category filters and ItemList data, and tells
   assert.match(html, /href="\/portfolio\/a"/);
   assert.match(html, /href="\/portfolio\?category=ai"/);
   assert.ok(html.includes("Sample projects across our"));
-  assert.match(html, /illustrative sample/);
+  assert.match(html, /illustrative, with example data/);
   const ld = JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)![1].replaceAll("\\u003c", "<"));
   assert.equal(ld["@graph"][0]["@type"], "CollectionPage");
   assert.equal(ld["@graph"][0].mainEntity.itemListElement.length, 2);
@@ -68,4 +68,24 @@ test("The portfolio hero shows the whole screenshot instead of cropping it", () 
   assert.match(html, /class="cs-cover cs-cover--fit"/);
   const css = fs.readFileSync("public/assets/v2/pages/case-studies.css", "utf8");
   assert.match(css, /\.cs-cover--fit img \{[^}]*object-fit: contain/);
+});
+
+test("Live projects render a visit link and no sample wording; the index groups them above the samples", () => {
+  const live: PublicItem = {
+    ...item("tripstor", "web"),
+    origin: "live",
+    title: "Tripstor: custom holidays from India",
+    content: { ...item("tripstor", "web").content, outcome: "", problem: "A holiday planner.", built: "Itineraries and filters.", client: "Netofficials, our own venture", disclosure: "A live site that Netofficials owns and runs.", liveUrl: "https://tripstor.com" },
+  };
+  const view = renderToStaticMarkup(<PortfolioView item={live} preview={false} related={[]} paths={paths} />);
+  assert.match(view, /Live project/);
+  assert.match(view, /href="https:\/\/tripstor\.com"[^>]*rel="noopener"/);
+  assert.match(view, /About the site/);
+  assert.match(view, /What it offers/);
+  assert.ok(!/sample project/i.test(view.replace(/<script[\s\S]*?<\/script>/g, "")), "no sample wording on a live project");
+  assert.ok(!/The outcome/.test(view));
+  assert.match(view, /"sameAs":"https:\/\/tripstor\.com"/);
+
+  const index = renderToStaticMarkup(<PortfolioIndex items={[live, item("a", "software")]} paths={paths} />);
+  assert.ok(index.indexOf("Our live projects") > -1 && index.indexOf("Our live projects") < index.indexOf("Sample projects by category"));
 });

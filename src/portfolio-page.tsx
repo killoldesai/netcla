@@ -17,7 +17,7 @@ const ld = (graph: unknown) => (
 /** One card, used by the index and by the related block on a detail page. */
 function Card({ item, i }: { item: PublicItem; i: number }) {
   const cover = coverOf(item);
-  const meta = [pillarById(item.pillar)?.label, item.industry].filter(Boolean) as string[];
+  const meta = (item.origin === "live" ? ["Live project", item.industry] : [pillarById(item.pillar)?.label, item.industry]).filter(Boolean) as string[];
   return (
     <a className="cs-card rv" href={`/portfolio/${item.slug}`} style={{ transitionDelay: `${(i % 3) * 0.1}s` }}>
       {cover && (
@@ -34,7 +34,7 @@ function Card({ item, i }: { item: PublicItem; i: number }) {
         <h2>{item.title}</h2>
         {item.content.summary && <p>{item.content.summary}</p>}
         <span className="cs-card__go">
-          View the project <V2Icon name="arrow" />
+          {item.origin === "live" ? "About the site" : "View the project"} <V2Icon name="arrow" />
         </span>
       </span>
     </a>
@@ -42,6 +42,8 @@ function Card({ item, i }: { item: PublicItem; i: number }) {
 }
 
 export function PortfolioIndex({ items, active, paths }: { items: PublicItem[]; active?: string; paths: string[] }) {
+  const live = items.filter((i) => i.origin === "live");
+  const samples = items.filter((i) => i.origin !== "live");
   const base = absoluteUrl("/portfolio");
   const graph = {
     "@context": "https://schema.org",
@@ -74,8 +76,8 @@ export function PortfolioIndex({ items, active, paths }: { items: PublicItem[]; 
         labelId="pf-h1"
         trail={[{ label: "Home", href: "/" }, { label: "Portfolio" }]}
         eyebrow="Portfolio"
-        h1="Sample projects across our services"
-        sub="Illustrative projects for each service category: the problem, what we built and what changed. Clients are not named and figures are examples."
+        h1={live.length ? "Our work: live projects and samples" : "Sample projects across our services"}
+        sub={live.length ? "Sites we own and run, plus illustrative sample projects for each service category. Samples do not name clients and their figures are examples." : "Illustrative projects for each service category: the problem, what we built and what changed. Clients are not named and figures are examples."}
         actions={
           <a className="btn btn--grad" href="#projects">
             Browse the projects <V2Icon name="arrow" />
@@ -96,13 +98,30 @@ export function PortfolioIndex({ items, active, paths }: { items: PublicItem[]; 
           {items.length === 0 ? (
             <p className="lead muted">Projects in this category are being added. Check back soon.</p>
           ) : (
-            <div className="cs-cards">
-              {items.map((it, i) => (
-                <Card key={it.slug} item={it} i={i} />
-              ))}
-            </div>
+            <>
+              {live.length > 0 && (
+                <>
+                  <h2 className="h3 pf-group">Our live projects</h2>
+                  <div className="cs-cards">
+                    {live.map((it, i) => (
+                      <Card key={it.slug} item={it} i={i} />
+                    ))}
+                  </div>
+                </>
+              )}
+              {samples.length > 0 && (
+                <>
+                  {live.length > 0 && <h2 className="h3 pf-group">Sample projects by category</h2>}
+                  <div className="cs-cards">
+                    {samples.map((it, i) => (
+                      <Card key={it.slug} item={it} i={i} />
+                    ))}
+                  </div>
+                </>
+              )}
+            </>
           )}
-          <p className="muted cs-disclosure-note">Every project here is an illustrative sample with example data. None names a real client.</p>
+          {samples.length > 0 && <p className="muted cs-disclosure-note">The sample projects are illustrative, with example data. None names a real client.</p>}
         </div>
       </section>
       {ld(graph)}
@@ -116,18 +135,19 @@ export function PortfolioView({ item, preview, related, paths }: { item: PublicI
   const rest = item.images.filter((i) => i.id !== cover?.id);
   const url = absoluteUrl("/portfolio/" + item.slug);
   const category = pillarById(item.pillar)?.label ?? "";
-  const blocks = [
-    ["The problem", c.problem],
-    ["What we built", c.built],
-    ["The outcome", c.outcome],
-  ] as const;
+  const isLive = item.origin === "live";
+  const blocks = isLive
+    ? ([["About the site", c.problem], ["What it offers", c.built]] as const)
+    : ([["The problem", c.problem], ["What we built", c.built], ["The outcome", c.outcome]] as const);
   const facts: [string, string, string?][] = [
     ["Category", category, `/portfolio?category=${item.pillar}`],
     ["Service", item.service, paths.includes(item.servicePath) ? item.servicePath : undefined],
     ["Industry", item.industry],
-    ["Client", c.client],
+    ["Owner", isLive ? c.client : ""],
+    ["Client", isLive ? "" : c.client],
     ["Location", item.location],
     ["Duration", c.duration],
+    ["Website", isLive ? c.liveUrl.replace(/^https:\/\//, "").replace(/\/$/, "") : "", isLive ? c.liveUrl : undefined],
   ].filter((f): f is [string, string, string?] => !!f[1]);
   const graph = {
     "@context": "https://schema.org",
@@ -140,7 +160,8 @@ export function PortfolioView({ item, preview, related, paths }: { item: PublicI
         description: c.summary,
         abstract: c.disclosure,
         genre: category,
-        about: item.service,
+        about: item.service || category,
+        ...(isLive && c.liveUrl ? { sameAs: c.liveUrl } : {}),
         creator: { "@id": absoluteUrl("/") + "#organization" },
         publisher: { "@id": absoluteUrl("/") + "#organization" },
         isPartOf: { "@id": absoluteUrl("/portfolio") + "#page" },
@@ -166,7 +187,7 @@ export function PortfolioView({ item, preview, related, paths }: { item: PublicI
           <div className="hero__copy">
             <V2Crumbs trail={[{ label: "Home", href: "/" }, { label: "Portfolio", href: "/portfolio" }, { label: item.title }]} />
             {preview && <p className="cs-preview" role="status">Preview. This project is not published, so only you can see this page.</p>}
-            <p className="eyebrow">{category} sample project</p>
+            <p className="eyebrow">{isLive ? "Live project" : `${category} sample project`}</p>
             <h1>{item.title}</h1>
             {c.summary && <p className="hero__sub">{c.summary}</p>}
             <ul className="cs-meta">
@@ -208,7 +229,7 @@ export function PortfolioView({ item, preview, related, paths }: { item: PublicI
             {c.highlights.length > 0 && (
               <div className="cs-block rv">
                 <div className="cs-block__head">
-                  <h2>Highlights</h2>
+                  <h2>{isLive ? "Features" : "Highlights"}</h2>
                 </div>
                 <ul>
                   {c.highlights.map((h) => (
@@ -239,9 +260,15 @@ export function PortfolioView({ item, preview, related, paths }: { item: PublicI
                   </div>
                 </>
               )}
-              <a className="btn btn--grad cs-side__cta" href="/contact">
-                Discuss a similar project <V2Icon name="arrow" />
-              </a>
+              {isLive && c.liveUrl ? (
+                <a className="btn btn--grad cs-side__cta" href={c.liveUrl} target="_blank" rel="noopener">
+                  Visit the live site <V2Icon name="arrow" />
+                </a>
+              ) : (
+                <a className="btn btn--grad cs-side__cta" href="/contact">
+                  Discuss a similar project <V2Icon name="arrow" />
+                </a>
+              )}
             </div>
           </aside>
         </div>
@@ -251,7 +278,7 @@ export function PortfolioView({ item, preview, related, paths }: { item: PublicI
         <section className="sec sec--cloud cs-related">
           <div className="wrap">
             <div className="sec__head rv">
-              <h2 className="h2">More sample projects</h2>
+              <h2 className="h2">{isLive ? "More of our work" : "More sample projects"}</h2>
             </div>
             <div className="cs-cards">
               {related.map((r, i) => (

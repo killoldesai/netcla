@@ -4,9 +4,9 @@ import { adminFetch, Badge, Empty, Panel } from "../admin-console";
 import { mediaPath } from "../media-path";
 
 type Pillar = { id: string; label: string; services: string[] };
-type Row = { id: string; slug: string; title: string; pillar: string; service: string; industry: string; location: string; status: string; images: number; cover: string | null };
-type Content = { summary: string; client: string; problem: string; built: string; outcome: string; highlights: string[]; techStack: string[]; duration: string; look: string; disclosure: string };
-type Item = { id: string; slug: string; title: string; pillar: string; service: string; industry: string; location: string; status: string; content: Content };
+type Row = { origin?: string; id: string; slug: string; title: string; pillar: string; service: string; industry: string; location: string; status: string; images: number; cover: string | null };
+type Content = { summary: string; client: string; problem: string; built: string; outcome: string; highlights: string[]; techStack: string[]; duration: string; look: string; disclosure: string; liveUrl?: string };
+type Item = { origin?: string; id: string; slug: string; title: string; pillar: string; service: string; industry: string; location: string; status: string; content: Content };
 type Img = { id: string; slot: string; prompt: string; alt: string; ratio: string; asset_id: string | null; error: string | null; width?: number; height?: number };
 
 const post = (body: unknown) => adminFetch("/api/admin/portfolio", body);
@@ -86,7 +86,13 @@ function Home({ open }: { open: (id: string) => void }) {
     load();
   }
 
-  const grouped = (data?.options.pillars ?? []).map((p) => ({ ...p, items: (data?.items ?? []).filter((i) => i.pillar === p.id) }));
+  const liveRows = (data?.items ?? []).filter((i) => i.origin === "live");
+  const grouped = (data?.options.pillars ?? []).map((p) => ({ ...p, items: (data?.items ?? []).filter((i) => i.pillar === p.id && i.origin !== "live") }));
+  const [live, setLive] = useState({ title: "", url: "https://", summary: "", about: "", offers: "", features: "", industry: "" });
+  const createLive = async () => {
+    const r = await run("live", () => post({ action: "create-live", input: { ...live, features: live.features.split("\n").map((x) => x.trim()).filter(Boolean) } }), "Added as a draft. Upload a cover screenshot, then publish.");
+    if (r) open(r.item.id);
+  };
   return (
     <>
       {notice}
@@ -114,6 +120,33 @@ function Home({ open }: { open: (id: string) => void }) {
         <small className="uc-muted">Keep this page open while it runs; each project takes one to two minutes.</small>
       </Panel>
 
+      <Panel title="Add a live project">
+        <p className="uc-muted">For real sites you own or run. You write the text and upload screenshots; nothing is generated and no sample disclaimer is shown. Only state what the site offers today.</p>
+        <div className="cs-form">
+          <label>Name and short description<input value={live.title} maxLength={120} placeholder="Tripstor: custom holidays from India" onChange={(e) => setLive({ ...live, title: e.target.value })} /></label>
+          <label>Website address (https)<input value={live.url} onChange={(e) => setLive({ ...live, url: e.target.value })} /></label>
+          <label>Card summary <span className="uc-muted">(one or two sentences)</span><textarea rows={2} maxLength={240} value={live.summary} onChange={(e) => setLive({ ...live, summary: e.target.value })} /></label>
+          <label>About the site<textarea rows={4} value={live.about} onChange={(e) => setLive({ ...live, about: e.target.value })} /></label>
+          <label>What it offers<textarea rows={5} value={live.offers} onChange={(e) => setLive({ ...live, offers: e.target.value })} /></label>
+          <label>Features <span className="uc-muted">(up to 4, one per line)</span><textarea rows={4} value={live.features} onChange={(e) => setLive({ ...live, features: e.target.value })} /></label>
+          <label>Industry<input value={live.industry} placeholder="Travel" onChange={(e) => setLive({ ...live, industry: e.target.value })} /></label>
+          <div className="uc-row-actions"><button className="uc-button uc-primary" disabled={!!busy} onClick={createLive}>{busy === "live" ? "Adding…" : "Add live project"}</button></div>
+        </div>
+      </Panel>
+      {liveRows.length > 0 && (
+        <Panel title={`Live projects (${liveRows.length})`}>
+          <div className="cs-list">
+            {liveRows.map((r) => (
+              <button key={r.id} className="cs-row" onClick={() => open(r.id)} style={{ display: "flex", gap: 14, alignItems: "center", width: "100%", textAlign: "left" }}>
+                {r.cover ? <img src={mediaPath({ id: r.cover })} alt="" width={96} height={60} style={{ objectFit: "cover", borderRadius: 8 }} /> : <span style={{ width: 96, height: 60, background: "var(--uc-line, #eee)", borderRadius: 8 }} />}
+                <span style={{ flex: 1 }}><strong>{r.title}</strong><br /><span className="uc-muted">{r.industry} · {r.images} {r.images === 1 ? "image" : "images"}</span></span>
+                <Badge value={r.status} />
+              </button>
+            ))}
+          </div>
+        </Panel>
+      )}
+
       {!data ? <p className="uc-muted">Loading…</p> : data.items.length === 0 ? (
         <Empty title="No projects yet" body="Generate two samples to review the look first." />
       ) : grouped.filter((g) => g.items.length).map((g) => (
@@ -133,6 +166,13 @@ function Home({ open }: { open: (id: string) => void }) {
   );
 }
 
+const liveFields: { key: "summary" | "client" | "problem" | "built" | "outcome" | "duration"; label: string; rows: number }[] = [
+  { key: "summary", label: "Card summary", rows: 3 },
+  { key: "client", label: "Owner", rows: 1 },
+  { key: "problem", label: "About the site", rows: 5 },
+  { key: "built", label: "What it offers", rows: 6 },
+];
+
 const fields: { key: "summary" | "client" | "problem" | "built" | "outcome" | "duration"; label: string; rows: number }[] = [
   { key: "summary", label: "Card summary", rows: 3 },
   { key: "client", label: "Who the client is (no name)", rows: 2 },
@@ -146,6 +186,7 @@ function Editor({ id, back }: { id: string; back: () => void }) {
   const [item, setItem] = useState<Item | null>(null);
   const [images, setImages] = useState<Img[]>([]);
   const [dirty, setDirty] = useState(false);
+  const [uploadAlts, setUploadAlts] = useState<Record<string, string>>({});
   const { run, busy, notice } = useNotice();
   const load = useCallback(async () => {
     const r = await adminFetch("/api/admin/portfolio?id=" + id);
@@ -166,6 +207,17 @@ function Editor({ id, back }: { id: string; back: () => void }) {
   };
   const regen = (img: Img) => run("img-" + img.id, async () => { await post({ action: "generate-image", id: img.id }); await load(); }, "Image generated");
   const savePrompt = (img: Img) => run("p-" + img.id, async () => { await post({ action: "save-image", id: img.id, input: { prompt: img.prompt, alt: img.alt } }); }, "Prompt saved. Generate the image to apply it.");
+  const upload = (slot: string, alt: string, file: File | undefined) => {
+    if (!file) return;
+    if (file.size > 4_000_000) return run("up", async () => { throw new Error("Use an image under 4 MB"); });
+    return run("up-" + slot, async () => {
+      const data = await new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => no(new Error("Could not read the file")); r.readAsDataURL(file); });
+      await post({ action: "upload-image", id, slot, alt, data });
+      await load();
+    }, "Screenshot saved");
+  };
+  const isLive = item.origin === "live";
+  const [alts, setAlts] = [uploadAlts, setUploadAlts];
   const setImg = (iid: string, patch: Partial<Img>) => setImages(images.map((i) => (i.id === iid ? { ...i, ...patch } : i)));
 
   return (
@@ -185,7 +237,25 @@ function Editor({ id, back }: { id: string; back: () => void }) {
         <button className="uc-button" disabled={!!busy} onClick={async () => { if (confirm("Delete this project and its images?") && await run("del", () => post({ action: "delete", id }))) back(); }}>Delete</button>
       </div>
 
-      <Panel title="Images (generated at low quality)">
+      {isLive && (
+        <Panel title="Screenshots">
+          <p className="uc-muted">Upload a PNG, JPEG or WebP under 4 MB. Describe what it shows in the alt text. A new upload replaces the earlier one for that slot.</p>
+          {(["cover", "detail"] as const).map((slot) => {
+            const cur = images.find((i) => i.slot === slot);
+            return (
+              <div key={slot} style={{ display: "grid", gridTemplateColumns: "minmax(0,240px) 1fr", gap: 16, marginTop: 12 }}>
+                <div>{cur?.asset_id ? <img src={mediaPath({ id: cur.asset_id })} alt={cur.alt} style={{ width: "100%", height: "auto", borderRadius: 8 }} /> : <Empty title={`No ${slot} screenshot`} />}</div>
+                <div className="cs-form">
+                  <strong>{slot === "cover" ? "Cover (home page of the site)" : "Detail (a second view)"}</strong>
+                  <label>Alt text<input value={alts[slot] ?? cur?.alt ?? ""} onChange={(e) => setAlts({ ...alts, [slot]: e.target.value })} placeholder="Home page of the site showing…" /></label>
+                  <label>Image file<input type="file" accept="image/png,image/jpeg,image/webp" disabled={!!busy} onChange={(e) => { void upload(slot, alts[slot] ?? cur?.alt ?? "", e.target.files?.[0]); e.target.value = ""; }} /></label>
+                </div>
+              </div>
+            );
+          })}
+        </Panel>
+      )}
+      {!isLive && <Panel title="Images (generated at low quality)">
         <div style={{ display: "grid", gap: 20 }}>
           {images.map((img) => (
             <div key={img.id} style={{ display: "grid", gridTemplateColumns: "minmax(0,280px) 1fr", gap: 16 }}>
@@ -205,17 +275,18 @@ function Editor({ id, back }: { id: string; back: () => void }) {
             </div>
           ))}
         </div>
-      </Panel>
+      </Panel>}
 
       <Panel title="Text">
         <div className="cs-form">
           <label>Title<input value={item.title} maxLength={160} onChange={(e) => { setItem({ ...item, title: e.target.value }); setDirty(true); }} /></label>
-          {fields.map((f) => (
+          {isLive && <label>Website address<input value={c.liveUrl ?? ""} onChange={(e) => setContent({ liveUrl: e.target.value })} /></label>}
+          {(isLive ? liveFields : fields).map((f) => (
             <label key={f.key}>{f.label}<textarea rows={f.rows} value={c[f.key] ?? ""} onChange={(e) => setContent({ [f.key]: e.target.value })} /></label>
           ))}
           <label>Highlights <span className="uc-muted">(one per line)</span><textarea rows={4} value={(c.highlights ?? []).join("\n")} onChange={(e) => setContent({ highlights: e.target.value.split("\n").map((x) => x.trim()).filter(Boolean) })} /></label>
           <label>Technology <span className="uc-muted">(comma separated)</span><input value={(c.techStack ?? []).join(", ")} onChange={(e) => setContent({ techStack: e.target.value.split(",").map((x) => x.trim()).filter(Boolean) })} /></label>
-          <label>Shared look for both images<textarea rows={3} value={c.look ?? ""} onChange={(e) => setContent({ look: e.target.value })} /></label>
+          {!isLive && <label>Shared look for both images<textarea rows={3} value={c.look ?? ""} onChange={(e) => setContent({ look: e.target.value })} /></label>}
           <label>Disclosure <span className="uc-muted">(shown on the page, required to publish)</span><textarea rows={2} value={c.disclosure ?? ""} onChange={(e) => setContent({ disclosure: e.target.value })} /></label>
           <small className="uc-muted">{item.service} · {item.industry} · {item.location}</small>
         </div>

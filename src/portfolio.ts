@@ -2,6 +2,9 @@ import { z } from "zod";
 import { query } from "./db";
 import { ask, defaults, fit, currencyFor, industryOptions, locationOptions, DISCLOSURE } from "./case-studies";
 import { generateHero } from "./production-assets";
+import { imageExif, storeFile } from "./asset-storage";
+import { createHash, randomUUID } from "node:crypto";
+import sharp from "sharp";
 import { seoFilename } from "./prompts/images";
 import { plainDashes } from "./prompts/punctuation";
 import { serviceCatalog } from "./case-study-catalog";
@@ -74,6 +77,8 @@ export const contentSchema = z.object({
   duration: text(60),
   look: text(500),
   disclosure: text(300),
+  /** Live projects only: the address of the real site. */
+  liveUrl: z.string().default("").transform((v) => v.trim().slice(0, 200)),
 });
 export type PortfolioContent = z.infer<typeof contentSchema>;
 
@@ -260,6 +265,67 @@ export async function saveItem(id: string, input: unknown) {
   return row;
 }
 
+export const LIVE_NOTE = "A live site that Netofficials owns and runs. The description lists what the site offers today; it does not state results.";
+
+const liveInput = z.object({
+  title: z.string().trim().min(5).max(120),
+  url: z.string().trim().url().max(200).refine((u) => /^https:\/\//.test(u), "Use the https address of the site"),
+  summary: z.string().trim().min(20).max(240),
+  about: z.string().trim().min(20).max(900),
+  offers: z.string().trim().min(20).max(1200),
+  features: z.array(z.string().trim().min(2).max(100)).max(4).default([]),
+  industry: z.string().trim().max(60).default(""),
+  pillar: z.enum(pillarIds).default("web"),
+});
+
+/** A real site Netofficials owns, added by hand: no AI text, no sample disclaimer, a link to the live site. Starts as a draft. */
+export async function createLiveItem(input: unknown) {
+  const v = liveInput.parse(input);
+  const content = contentSchema.parse({
+    summary: v.summary, client: "Netofficials, our own venture", problem: v.about, built: v.offers, outcome: "", highlights: v.features,
+    techStack: [], duration: "", look: "", disclosure: LIVE_NOTE, liveUrl: v.url,
+  });
+  let base = portfolioSlug(v.title), slug = base;
+  for (let n = 2; (await query("SELECT 1 FROM portfolio_items WHERE slug=$1", [slug])).length; n++) slug = `${base}-${n}`;
+  const [{ n: sort }] = await query("SELECT count(*)::int n FROM portfolio_items WHERE origin='live'");
+  const [row] = await query(
+    "INSERT INTO portfolio_items(slug,title,pillar,service,service_path,industry,location,origin,content,sort) VALUES($1,$2,$3,'','',$4,'India','live',$5,$6) RETURNING *",
+    [slug, plainDashes(v.title), v.pillar, v.industry, JSON.stringify(content), sort],
+  );
+  return row;
+}
+
+/** Stores an uploaded screenshot (PNG, JPEG or WebP) as the item's cover or detail image, replacing any earlier one in that slot. */
+export async function uploadItemImage(itemId: string, slot: string, dataBase64: string, alt: string) {
+  const s = z.enum(["cover", "detail"]).parse(slot);
+  const [item] = await query("SELECT * FROM portfolio_items WHERE id=$1", [itemId]);
+  if (!item) throw new Error("Portfolio item not found");
+  const cleanAlt = plainDashes(z.string().trim().min(10, "Describe the screenshot in the alt text").max(125).parse(alt));
+  const bytes = Buffer.from(dataBase64.replace(/^data:[^,]*,/, ""), "base64");
+  if (!bytes.length || bytes.length > 8_000_000) throw new Error("The image must be under 8 MB");
+  const meta = await sharp(bytes, { limitInputPixels: 8192 * 8192 }).metadata().catch(() => null);
+  if (!meta) throw new Error("Use a PNG, JPEG or WebP image");
+  if (!meta.width || !meta.height || !["png", "jpeg", "webp"].includes(meta.format ?? "")) throw new Error("Use a PNG, JPEG or WebP image");
+  const optimized = await sharp(bytes, { limitInputPixels: 8192 * 8192 }).rotate().withExif(imageExif(cleanAlt)).webp({ quality: 86 }).toBuffer();
+  const out = await sharp(optimized).metadata();
+  const hash = createHash("sha256").update(optimized).digest("hex");
+  const filename = hash + ".webp";
+  const stored = await storeFile(filename, optimized, "image/webp", { author: "Netofficials" });
+  const id = randomUUID();
+  const name = seoFilename(`${s} ${item.title}`, item.slug);
+  await query(
+    "INSERT INTO generated_assets(id,hash,filename,mime,width,height,alt,source_prompt,provider,model,source_filename,source_hash,source_mime,seo_name,storage,storage_key) VALUES($1,$2,$3,'image/webp',$4,$5,$6,'Uploaded screenshot','upload','upload',$3,$2,'image/webp',$7,$8,$9)",
+    [id, hash, filename, out.width, out.height, cleanAlt, name, stored.storage, stored.key],
+  );
+  const ratio = (out.width ?? 16) / (out.height ?? 9) > 1.5 ? "16:9" : "4:3";
+  await query("DELETE FROM portfolio_images WHERE item_id=$1 AND slot=$2", [itemId, s]);
+  const [row] = await query(
+    "INSERT INTO portfolio_images(item_id,slot,prompt,alt,ratio,asset_id,sort) VALUES($1,$2,'Uploaded screenshot',$3,$4,$5,$6) RETURNING *",
+    [itemId, s, cleanAlt, ratio, id, s === "cover" ? 0 : 1],
+  );
+  return row;
+}
+
 /** draft, ready, published or archived. Publishing needs the full text, the disclosure and a generated cover. */
 export async function setStatus(id: string, status: string) {
   const next = z.enum(["draft", "ready", "published", "archived"]).parse(status);
@@ -267,10 +333,12 @@ export async function setStatus(id: string, status: string) {
   if (!cur) throw new Error("Portfolio item not found");
   if (next === "published") {
     const c = contentSchema.parse(cur.content);
-    if (!c.summary || !c.problem || !c.built || !c.outcome) throw new Error("Fill the summary, problem, what was built and outcome before publishing");
-    if (!c.disclosure.trim()) throw new Error("The illustrative disclosure is required before publishing");
+    if (cur.origin === "live") {
+      if (!c.summary || !c.problem || !c.built || !c.liveUrl) throw new Error("Fill the summary, about, what it offers and the live address before publishing");
+    } else if (!c.summary || !c.problem || !c.built || !c.outcome) throw new Error("Fill the summary, problem, what was built and outcome before publishing");
+    if (!c.disclosure.trim()) throw new Error("The disclosure note is required before publishing");
     const [{ n }] = await query("SELECT count(*)::int n FROM portfolio_images WHERE item_id=$1 AND asset_id IS NOT NULL", [id]);
-    if (!n) throw new Error("Generate at least the cover image before publishing");
+    if (!n) throw new Error(cur.origin === "live" ? "Upload at least the cover screenshot before publishing" : "Generate at least the cover image before publishing");
   }
   const [row] = await query(
     "UPDATE portfolio_items SET status=$2,published_at=CASE WHEN $2='published' THEN COALESCE(published_at,now()) ELSE published_at END,updated_at=now() WHERE id=$1 RETURNING *",
@@ -285,7 +353,7 @@ export async function removeItem(id: string) {
 
 export async function listItems() {
   return query(
-    "SELECT p.id,p.slug,p.title,p.pillar,p.service,p.industry,p.location,p.status,p.updated_at,(SELECT count(*)::int FROM portfolio_images i WHERE i.item_id=p.id AND i.asset_id IS NOT NULL) images,(SELECT i.asset_id FROM portfolio_images i WHERE i.item_id=p.id AND i.asset_id IS NOT NULL ORDER BY i.sort LIMIT 1) cover FROM portfolio_items p ORDER BY p.pillar,p.sort,p.created_at",
+    "SELECT p.id,p.slug,p.title,p.pillar,p.service,p.industry,p.location,p.status,p.origin,p.updated_at,(SELECT count(*)::int FROM portfolio_images i WHERE i.item_id=p.id AND i.asset_id IS NOT NULL) images,(SELECT i.asset_id FROM portfolio_images i WHERE i.item_id=p.id AND i.asset_id IS NOT NULL ORDER BY i.sort LIMIT 1) cover FROM portfolio_items p ORDER BY p.pillar,p.sort,p.created_at",
   );
 }
 
@@ -300,11 +368,11 @@ export async function getItem(id: string) {
 }
 
 export type PublicImage = { id: string; slot: string; alt: string; ratio: string; asset_id: string; width: number; height: number; seo_name: string | null };
-export type PublicItem = { slug: string; title: string; pillar: PillarId; service: string; servicePath: string; industry: string; location: string; content: PortfolioContent; publishedAt: string | null; images: PublicImage[] };
+export type PublicItem = { origin: string; slug: string; title: string; pillar: PillarId; service: string; servicePath: string; industry: string; location: string; content: PortfolioContent; publishedAt: string | null; images: PublicImage[] };
 
 const imageSql = "SELECT i.id,i.slot,i.alt,i.ratio,i.asset_id,a.width,a.height,a.seo_name FROM portfolio_images i JOIN generated_assets a ON a.id=i.asset_id WHERE i.item_id=$1 ORDER BY i.sort,i.created_at";
 const shape = (r: any, images: PublicImage[]): PublicItem => ({
-  slug: r.slug, title: r.title, pillar: r.pillar, service: r.service, servicePath: r.service_path, industry: r.industry, location: r.location,
+  origin: r.origin, slug: r.slug, title: r.title, pillar: r.pillar, service: r.service, servicePath: r.service_path, industry: r.industry, location: r.location,
   content: contentSchema.parse(r.content), publishedAt: r.published_at, images,
 });
 
@@ -327,7 +395,7 @@ export async function publicItem(slug: string, preview: boolean) {
 export async function relatedItems(item: PublicItem, limit = 3) {
   const all = await publicItems();
   return all
-    .filter((o) => o.slug !== item.slug)
+    .filter((o) => o.slug !== item.slug && (o.origin === "live") === (item.origin === "live"))
     .sort((a, b) => Number(b.pillar === item.pillar) * 2 + Number(b.service === item.service) - (Number(a.pillar === item.pillar) * 2 + Number(a.service === item.service)))
     .slice(0, limit);
 }

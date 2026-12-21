@@ -147,3 +147,6 @@
 .v2 .cs-disclosure-note { margin: 36px 0 0; font-size: 14px; }
 /* portfolio hero: show the whole wide screenshot instead of cropping its right edge */
 .v2 .cs-visual .cs-cover--fit img { aspect-ratio: auto; object-fit: contain; }
+
+.v2 .pf-group { margin: 40px 0 18px; }
+.v2 .pf-group:first-of-type { margin-top: 8px; }
