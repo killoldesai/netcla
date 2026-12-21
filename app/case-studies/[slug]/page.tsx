@@ -9,6 +9,7 @@ import { caseStudyPaths, guidesFor, relatedLinks, similarStudies } from "@/case-
 import { mediaPath } from "@/media-path";
 import { defaultShareImage } from "@/seo-policy";
 import { absoluteUrl } from "@/site-url";
+import { caseStudyGraph } from "@/case-study-schema";
 
 // Public case study. Published studies are visible to everyone; the owner can also preview drafts.
 export const dynamic = "force-dynamic";
@@ -48,5 +49,12 @@ export default async function Page({ params }: Props) {
   const paths = [...pagePaths, ...(await caseStudyPaths())];
   const [studies, posts] = await Promise.all([similarStudies(found.content, found.study.slug), blogPosts().catch(() => [])]);
   const related = { links: relatedLinks(found.content, new Set(pagePaths)), studies, guides: guidesFor(found.content, posts) };
-  return <CaseStudyView title={found.study.title} content={found.content} images={found.images as any} paths={paths} preview={found.study.status !== "published"} related={related} />;
+  const preview = found.study.status !== "published";
+  const graph = preview ? null : caseStudyGraph({ site: absoluteUrl("/"), study: found.study as any, content: found.content, images: found.images as any });
+  return (
+    <>
+      {graph && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(graph).replaceAll("<", "\\u003c") }} />}
+      <CaseStudyView title={found.study.title} content={found.content} images={found.images as any} paths={paths} preview={preview} related={related} />
+    </>
+  );
 }
