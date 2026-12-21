@@ -1211,9 +1211,28 @@ function RecordDetail({
           Notes
           <textarea name="notes" rows={5} defaultValue={d.notes} />
         </label>
-        <button className="uc-primary" disabled={busy}>
-          Save lead
-        </button>
+        <div className="uc-form-footer">
+          <button className="uc-primary" disabled={busy}>
+            Save lead
+          </button>
+          <button
+            type="button"
+            className="uc-danger"
+            disabled={busy}
+            onClick={async () => {
+              if (
+                await remove(
+                  "/api/admin",
+                  { action: "lead-delete", id: d.id },
+                  "Permanently delete this lead? This cannot be undone.",
+                )
+              )
+                close();
+            }}
+          >
+            Delete lead
+          </button>
+        </div>
       </form>
     );
   if (resource === "applications")
