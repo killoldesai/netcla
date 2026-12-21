@@ -3,7 +3,7 @@ import { breadcrumbs } from "./site-structure";
 import { mediaPath } from "./media-path";
 import { BLOG_TOPICS, topicFor } from "./blog-topics";
 import { company, founderPage } from "./company";
-import { V2Crumbs, V2Icon, v2img } from "./site/v2/ui";
+import { V2Crumbs, V2Icon, v2img, v2dim } from "./site/v2/ui";
 import { SceneHero } from "./site/v2/scene-hero";
 import { HeroScene } from "./site/v2/hero-scenes";
 import type { BlogPost } from "./blog-types";
@@ -135,7 +135,7 @@ export function BlogIndexSections({ content, path, posts = [], preview = false, 
                 {featured.image ? (
                   <img src={mediaPath(featured.image)} alt={featured.image.alt} width={featured.image.width} height={featured.image.height} />
                 ) : (
-                  <img src={v2img("scene-blog")} alt="Illustrated character reading a giant book" loading="lazy" />
+                  <img src={v2img("scene-blog")} {...v2dim(v2img("scene-blog"))} alt="Illustrated character reading a giant book" loading="lazy" />
                 )}
               </div>
             </div>
@@ -186,7 +186,7 @@ export function BlogIndexSections({ content, path, posts = [], preview = false, 
                     {p.image ? (
                       <img src={mediaPath(p.image)} alt={p.image.alt} width={p.image.width} height={p.image.height} loading="lazy" decoding="async" />
                     ) : (
-                      <img src={thumbFor(p.path)} alt="" loading="lazy" decoding="async" />
+                      <img src={thumbFor(p.path)} {...v2dim(thumbFor(p.path))} alt="" loading="lazy" decoding="async" />
                     )}
                   </span>
                   <span className="bcard__tag">{topicFor(p.path).name}</span>
@@ -213,7 +213,7 @@ export function BlogIndexSections({ content, path, posts = [], preview = false, 
         <section id="newsletter" className="sec">
           <div className="wrap">
             <div className="band band--lavender news rv">
-              <img className="band__char" src={v2img("char-design")} alt="" loading="lazy" />
+              <img className="band__char" src={v2img("char-design")} {...v2dim(v2img("char-design"))} alt="" loading="lazy" />
               <div>
                 {news.section_label && <p className="eyebrow">{news.section_label}</p>}
                 {news.heading && (

@@ -43,7 +43,7 @@ export function RelatedGuides({ posts, path, v2 = false }: { posts: BlogPost[]; 
               <a key={p.path} className="bcard rv" href={p.path} style={{ transitionDelay: `${(i % 3) * 0.1}s` }}>
                 {p.image && (
                   <span className="bcard__img">
-                    <img src={mediaPath(p.image)} alt="" loading="lazy" decoding="async" />
+                    <img src={mediaPath(p.image)} width={p.image.width} height={p.image.height} alt="" loading="lazy" decoding="async" />
                   </span>
                 )}
                 {p.tag && <span className="bcard__tag">{p.tag}</span>}

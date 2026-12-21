@@ -31,6 +31,10 @@
   font-display: swap;
 }
 @layer base {
+  /* Images carry width and height so the browser reserves their space; CSS that sets only a width keeps the ratio. */
+  :where(img[width][height]) {
+    height: auto;
+  }
   .n-home,
   .n-home *,
   .n-home *::before,

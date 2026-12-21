@@ -3,7 +3,7 @@
 // Ported from html-prototype/v2/js/home.js (boards, typing, row bars, weekly update loop and cursor).
 // Honours prefers-reduced-motion: the text is shown in full, bars are filled and nothing moves.
 import { useEffect, useState, type ReactNode } from "react";
-import { V2Icon, v2imgSm } from "../../site/v2/ui";
+import { V2Icon, v2imgSm, v2dim } from "../../site/v2/ui";
 import { Section, selectService, useTrack } from "../ui";
 
 type Status = "work" | "review" | "none";
@@ -175,7 +175,7 @@ export function HeroBoard({
       <div className="hstage" aria-hidden="true">
         <div className="hstage__in">
           <div className="rolecard">
-            <img src={v2imgSm(`char-${board.ava}`)} alt="" />
+            <img src={v2imgSm(`char-${board.ava}`)} {...v2dim(v2imgSm(`char-${board.ava}`))} alt="" />
             <span>
               <b>{board.role}</b>
               <span className="typing">{typed}</span>
@@ -210,7 +210,7 @@ export function HeroBoard({
                   <div key={`${key}-${i}`} className="tr rowin" style={{ animationDelay: `${i * 70}ms` }}>
                     <span>{task}</span>
                     <span className="who">
-                      <img src={v2imgSm(`char-${owner}`)} alt="" />
+                      <img src={v2imgSm(`char-${owner}`)} {...v2dim(v2imgSm(`char-${owner}`))} alt="" />
                     </span>
                     <span className={`st st--${status}`}>{label}</span>
                     <span>
@@ -227,7 +227,7 @@ export function HeroBoard({
                   <div key={`${key}-done-${i}`} className="tr rowin" style={{ animationDelay: `${300 + i * 70}ms` }}>
                     <span>{task}</span>
                     <span className="who">
-                      <img src={v2imgSm(`char-${owner}`)} alt="" />
+                      <img src={v2imgSm(`char-${owner}`)} {...v2dim(v2imgSm(`char-${owner}`))} alt="" />
                     </span>
                     <span className="st st--done">Done</span>
                     <span>
@@ -242,7 +242,7 @@ export function HeroBoard({
           </div>
           <div className="upd">
             <div className="upd__h">
-              <img src={v2imgSm("char-devops")} alt="" />
+              <img src={v2imgSm("char-devops")} {...v2dim(v2imgSm("char-devops"))} alt="" />
               <span>
                 <b>Weekly update</b>
                 <span>Shared with your team</span>
@@ -264,8 +264,8 @@ export function HeroBoard({
               ))}
             </ul>
             <div className="upd__thumbs">
-              <img src={v2imgSm("char-design")} alt="" />
-              <img src={v2imgSm("char-mobile")} alt="" />
+              <img src={v2imgSm("char-design")} {...v2dim(v2imgSm("char-design"))} alt="" />
+              <img src={v2imgSm("char-mobile")} {...v2dim(v2imgSm("char-mobile"))} alt="" />
             </div>
           </div>
           <svg className="cursor" data-cursor aria-hidden="true" style={{ transform: `translate(${cx}px, ${cy}px)` }}>

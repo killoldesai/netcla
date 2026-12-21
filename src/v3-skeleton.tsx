@@ -4,7 +4,7 @@ import { sanitizeRichHTML } from "./rich-text";
 import { TrackedLink } from "./v3-interactions";
 import { breadcrumbs, pillarFor, sitePage, sitePages } from "./site-structure";
 import { familyOf } from "./prompts/templates";
-import { V2Art, V2Crumbs, V2Icon, V2Img, V2_VERSION, TechMark, v2img, v2imgSm, type V2IconName } from "./site/v2/ui";
+import { V2Art, V2Crumbs, V2Icon, V2Img, V2_VERSION, TechMark, v2img, v2imgSm, v2dim, type V2IconName } from "./site/v2/ui";
 import { PAGE_KIND, relTint, spotForPage } from "./site/v2/spots";
 import { ServiceBoard } from "./site/v2/service-board";
 import { HeroScene, hireChar, hireRole, sceneFor } from "./site/v2/hero-scenes";
@@ -379,7 +379,7 @@ export function SkeletonSections({ content, path, paths, preview = false, linkMa
           {rows.map((r, i) => {
             const inner = (
               <>
-                <img className="spot" src={v2img(industrySpot(r.name, i))} alt="" loading="eager" />
+                <img className="spot" src={v2img(industrySpot(r.name, i))} {...v2dim(v2img(industrySpot(r.name, i)))} alt="" loading="eager" />
                 <h3>{r.name}</h3>
                 {r.body && <p>{r.body}</p>}
                 {r.href && (
@@ -443,7 +443,7 @@ export function SkeletonSections({ content, path, paths, preview = false, linkMa
               {rows.map((r, i) => {
                 const inner = (
                   <>
-                    <img className="spot" src={v2img(spotFor(r.icon_key, i))} alt="" loading="eager" />
+                    <img className="spot" src={v2img(spotFor(r.icon_key, i))} {...v2dim(v2img(spotFor(r.icon_key, i)))} alt="" loading="eager" />
                     <h3>{r.title}</h3>
                     <p>{r.body}</p>
                     {r.url && (
@@ -827,7 +827,7 @@ export function SkeletonSections({ content, path, paths, preview = false, linkMa
               const kind = sitePage(target)?.type;
               return (
                 <a className={`sc-rel__row sc-rel__row--${relTint(i)} rv`} key={r.name} href={destination(target)} style={{ transitionDelay: `${i * 0.1}s` }}>
-                  <img src={v2img(spotForPage(target, r.name, i))} alt="" loading="lazy" />
+                  <img src={v2img(spotForPage(target, r.name, i))} {...v2dim(v2img(spotForPage(target, r.name, i)))} alt="" loading="lazy" />
                   <span className="sc-rel__txt">
                     {kind && <small>{PAGE_KIND[kind] ?? "Page"}</small>}
                     <h3>{r.name}</h3>
@@ -853,7 +853,7 @@ export function SkeletonSections({ content, path, paths, preview = false, linkMa
             return (
               <a className={`rel rel--${relTint(i)} rv`} key={r.name} href={destination(target)}>
                 <span className="rel__top">
-                  <img className="rel__ico" src={v2img(spotForPage(target, r.name, i))} alt="" loading="lazy" />
+                  <img className="rel__ico" src={v2img(spotForPage(target, r.name, i))} {...v2dim(v2img(spotForPage(target, r.name, i)))} alt="" loading="lazy" />
                   {kind && <span className="rel__tag">{PAGE_KIND[kind] ?? "Page"}</span>}
                 </span>
                 <h3>{r.name}</h3>
@@ -1144,7 +1144,7 @@ export function SkeletonSections({ content, path, paths, preview = false, linkMa
               <p className="sc-team rv" aria-hidden="true">
                 <span className="inav">
                   {["fullstack", "ai", "devops", "mobile", "lead"].map((c) => (
-                    <img key={c} src={v2img(`char-${c}`)} alt="" />
+                    <img key={c} src={v2img(`char-${c}`)} {...v2dim(v2img(`char-${c}`))} alt="" />
                   ))}
                 </span>
               </p>
@@ -1223,7 +1223,7 @@ export function SkeletonSections({ content, path, paths, preview = false, linkMa
                       <Cta href={contact} service={service} label="Discuss your project" variant="violet" />
                     </div>
                     <div className="mcard__m sc-who__m" style={tint(i)} aria-hidden="true">
-                      <img className="sc-who__char" src={v2img(`char-${chars[i % chars.length]}`)} alt="" loading="lazy" />
+                      <img className="sc-who__char" src={v2img(`char-${chars[i % chars.length]}`)} {...v2dim(v2img(`char-${chars[i % chars.length]}`))} alt="" loading="lazy" />
                       <span className="sc-bubble sc-bubble--a">
                         <V2Icon name="flag" />
                       </span>
@@ -1248,7 +1248,7 @@ export function SkeletonSections({ content, path, paths, preview = false, linkMa
         const factor = (r: (typeof rows)[number], i: number) => (
           <div key={r.title} className="fc sc-factor rv" style={{ transitionDelay: `${i * 0.1}s`, animationDelay: `${-i * 1.3}s` }}>
             <b>
-              <img src={v2img(icons[i % icons.length])} alt="" />
+              <img src={v2img(icons[i % icons.length])} {...v2dim(v2img(icons[i % icons.length]))} alt="" />
               {r.title}
             </b>
             {r.body && (
@@ -1278,7 +1278,7 @@ export function SkeletonSections({ content, path, paths, preview = false, linkMa
               <div className="sc-cost__stage">
                 <div className="sc-cost__col">{rows.slice(0, split).map((r, i) => factor(r, i))}</div>
                 <div className="sc-cost__hero" aria-hidden="true">
-                  <img src={v2img("hero-crew")} alt="" loading="lazy" />
+                  <img src={v2img("hero-crew")} {...v2dim(v2img("hero-crew"))} alt="" loading="lazy" />
                 </div>
                 <div className="sc-cost__col">{rows.slice(split).map((r, i) => factor(r, split + i))}</div>
               </div>
@@ -1300,7 +1300,7 @@ export function SkeletonSections({ content, path, paths, preview = false, linkMa
             <Fragment key={r.title}>
               <span>{r.title}</span>
               <span className="tiles">
-                <img src={v2imgSm(`char-${["fullstack", "ai", "devops", "mobile", "design", "lead"][i % 6]}`)} alt="" />
+                <img src={v2imgSm(`char-${["fullstack", "ai", "devops", "mobile", "design", "lead"][i % 6]}`)} {...v2dim(v2imgSm(`char-${["fullstack", "ai", "devops", "mobile", "design", "lead"][i % 6]}`))} alt="" />
               </span>
             </Fragment>
           ))}

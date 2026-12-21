@@ -3,7 +3,7 @@
 // that feature's content. Decorative only (aria-hidden); generic interface labels, no claims, numbers or client names.
 // Motion is CSS (public/assets/v2/pages/showcase.css) and stops under prefers-reduced-motion.
 import { DeliverMock, type Kind } from "./deliver-mocks";
-import { V2Icon, v2img } from "./ui";
+import { V2Icon, v2img, v2dim } from "./ui";
 
 export type SceneKind = "saas" | "mobile" | "ai" | "devops" | "security" | "api" | "data" | "ecommerce" | "web" | "hire" | "industry" | "location" | "hub" | "crew" | "stages" | "plans" | "checklist" | "gallery" | "faq" | "board";
 
@@ -112,7 +112,7 @@ export function HeroScene({ kind, title, items, stack = [], char, bubble }: { ki
         <DeliverMock kind={def.mock} title={title} stack={["hire", "hub", "stages", "plans", "checklist", "gallery"].includes(kind) ? stack : cards} />
       </div>
       <div className="hs__who">
-        <img src={v2img(`char-${char ?? def.char}`)} alt="" />
+        <img src={v2img(`char-${char ?? def.char}`)} {...v2dim(v2img(`char-${char ?? def.char}`))} alt="" />
         <span>{bubble ?? def.bubble}</span>
       </div>
       {cards.map((c, i) => (

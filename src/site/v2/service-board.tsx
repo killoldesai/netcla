@@ -3,7 +3,7 @@
 // Rows are the page's deliverables and the weekly update lists its process steps. Statuses move along on a timer
 // like a live board. Decorative only (aria-hidden); honours prefers-reduced-motion.
 import { useEffect, useState } from "react";
-import { V2Icon, v2img, v2imgSm } from "./ui";
+import { V2Icon, v2img, v2imgSm, v2dim } from "./ui";
 
 type Status = "work" | "review" | "done" | "none";
 const LABEL: Record<Status, string> = { work: "Working on it", review: "In review", done: "Done", none: "Up next" };
@@ -74,7 +74,7 @@ export function ServiceBoard({ title, rows, steps, role = "Full stack developer"
     return (
       <div key={task} className="tr">
         <span>{task}</span>
-        <span className="who"><img src={v2imgSm(`char-${OWNERS[i % OWNERS.length]}`)} alt="" /></span>
+        <span className="who"><img src={v2imgSm(`char-${OWNERS[i % OWNERS.length]}`)} {...v2dim(v2imgSm(`char-${OWNERS[i % OWNERS.length]}`))} alt="" /></span>
         <span className={`st st--${s}`}>{LABEL[s]}</span>
         <span><i className="bar"><b style={{ width: ready || reduce ? `${PCT[s]}%` : "0%", background: s === "done" ? "var(--s-done)" : undefined }} /></i></span>
       </div>
@@ -112,7 +112,7 @@ export function ServiceBoard({ title, rows, steps, role = "Full stack developer"
         {items.length > 0 && (
           <div className="upd">
             <div className="upd__h">
-              <img src={v2img("char-lead")} alt="" />
+              <img src={v2img("char-lead")} {...v2dim(v2img("char-lead"))} alt="" />
               <span><b>Project stages</b><span>Shared with your team</span></span>
             </div>
             <p className="upd__label"><i />Moving through the plan</p>

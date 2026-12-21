@@ -3,7 +3,7 @@ import { TrackedLink } from "./v3-interactions";
 import { breadcrumbs, sitePages } from "./site-structure";
 import { sanitizeRichHTML } from "./rich-text";
 import { mediaPath } from "./media-path";
-import { TechMark, V2Art, V2Crumbs, V2Icon, V2Img, v2img } from "./site/v2/ui";
+import { TechMark, V2Art, V2Crumbs, V2Icon, V2Img, v2img, v2dim } from "./site/v2/ui";
 import { SceneHero } from "./site/v2/scene-hero";
 import { HeroScene } from "./site/v2/hero-scenes";
 import type { Content } from "./content";
@@ -307,7 +307,7 @@ export function AboutSections({ content, path, paths, preview = false, linkMap =
               <div className="accs__vis" aria-hidden="true">
                 {principles.map((r, i) => (
                   <div key={r.title} data-vis={i} style={{ background: TINT_VARS[i % TINT_VARS.length] }}>
-                    <img className="accs__spot" src={v2img(PRINCIPLE_SPOT[i % PRINCIPLE_SPOT.length])} alt="" />
+                    <img className="accs__spot" src={v2img(PRINCIPLE_SPOT[i % PRINCIPLE_SPOT.length])} {...v2dim(v2img(PRINCIPLE_SPOT[i % PRINCIPLE_SPOT.length]))} alt="" />
                     <span className="accs__cap">{r.title}</span>
                   </div>
                 ))}
