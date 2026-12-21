@@ -89,3 +89,23 @@ test("Live projects render a visit link and no sample wording; the index groups 
   const index = renderToStaticMarkup(<PortfolioIndex items={[live, item("a", "software")]} paths={paths} />);
   assert.ok(index.indexOf("Our live projects") > -1 && index.indexOf("Our live projects") < index.indexOf("Sample projects by category"));
 });
+
+test("Samples are paged nine at a time with a compact three-column grid, and page links keep the category", () => {
+  const items = Array.from({ length: 11 }, (_, n) => item("s" + n, "software"));
+  const first = renderToStaticMarkup(<PortfolioIndex items={items} paths={paths} />);
+  assert.equal((first.match(/class="cs-card rv"/g) ?? []).length, 9);
+  assert.match(first, /cs-cards cs-cards--three/);
+  assert.match(first, /<nav class="pf-pager"/);
+  assert.match(first, /href="\/portfolio\?page=2#projects" rel="next"/);
+  assert.doesNotMatch(first, /rel="prev"/);
+  const second = renderToStaticMarkup(<PortfolioIndex items={items} paths={paths} page={2} />);
+  assert.equal((second.match(/class="cs-card rv"/g) ?? []).length, 2);
+  assert.match(second, /rel="prev"/);
+  assert.match(second, /aria-current="page"[^>]*>2</);
+  const filtered = renderToStaticMarkup(<PortfolioIndex items={items} active="software" paths={paths} />);
+  assert.match(filtered, /href="\/portfolio\?category=software&amp;page=2#projects"/);
+  const clamped = renderToStaticMarkup(<PortfolioIndex items={items} paths={paths} page={99} />);
+  assert.equal((clamped.match(/class="cs-card rv"/g) ?? []).length, 2);
+  const few = renderToStaticMarkup(<PortfolioIndex items={items.slice(0, 3)} paths={paths} />);
+  assert.doesNotMatch(few, /pf-pager/);
+});
