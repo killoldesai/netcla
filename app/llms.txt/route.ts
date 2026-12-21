@@ -1,6 +1,7 @@
 import { siteUrl } from "@/site-url";
 import { publishedListing, publishedPaths } from "@/pages";
 import { publicStudies } from "@/case-studies";
+import { publicItems } from "@/portfolio";
 import { pillars, sitePage, sitePages } from "@/site-structure";
 
 export const dynamic = "force-dynamic";
@@ -18,13 +19,14 @@ const plainTitle = (title: string) => title.split(/\s+[|–—]\s+/)[0].trim();
 export async function GET() {
   const base = siteUrl();
   const db = !!process.env.DATABASE_URL;
-  const [paths, listing, studies] = db
+  const [paths, listing, studies, portfolio] = db
     ? await Promise.all([
         publishedPaths(),
         publishedListing(),
         publicStudies().catch(() => []),
+        publicItems().catch(() => []),
       ])
-    : [[], [], []];
+    : [[], [], [], []];
   const live = new Set(paths.map((p) => p.path));
   const meta = new Map(listing.map((p) => [p.path, p]));
   const listed = new Set<string>();
@@ -70,6 +72,13 @@ export async function GET() {
           description: s.content.summary,
         }),
       ),
+    ]),
+  );
+
+  out.push(
+    ...section("Portfolio (illustrative sample projects)", [
+      ...(portfolio.length ? [line("/portfolio", { title: "Portfolio", description: "Sample projects by service category: the problem, what was built and the outcome." })] : []),
+      ...portfolio.map((i) => line(`/portfolio/${i.slug}`, { title: i.title, description: i.content.summary })),
     ]),
   );
 

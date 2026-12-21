@@ -186,7 +186,7 @@ const system = [
   "Output exactly one JSON object and no markdown.",
 ].join("\n");
 
-async function defaults() {
+export async function defaults() {
   const [row] = await query("SELECT value FROM settings WHERE key='generation_defaults'");
   const d = (row?.value ?? {}) as Record<string, string>;
   const provider = providerSchema.safeParse(d.provider);
@@ -194,7 +194,7 @@ async function defaults() {
   return { provider: provider.data, model: d.model, imageModel: d.imageModel, imageQuality: d.imageQuality ?? "medium" };
 }
 
-async function ask<T>(schema: z.ZodType<T, z.ZodTypeDef, any>, payload: unknown, maxTokens: number, temperature = 0.5, systemPrompt = system) {
+export async function ask<T>(schema: z.ZodType<T, z.ZodTypeDef, any>, payload: unknown, maxTokens: number, temperature = 0.5, systemPrompt = system) {
   const d = await defaults();
   let problem = "";
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -524,7 +524,7 @@ const scenarioSchema = z.object({
   industry: str(3,80),
   facts: str(200,6000),
 });
-const DISCLOSURE = "Illustrative scenario with sample data. The client is not named and the figures are examples, not measured results.";
+export const DISCLOSURE = "Illustrative scenario with sample data. The client is not named and the figures are examples, not measured results.";
 const progress = (id: string, step: string, extra: Record<string, unknown> = {}) =>
   query("UPDATE case_studies SET progress=$2,updated_at=now() WHERE id=$1", [id, JSON.stringify({ step, at: new Date().toISOString(), ...extra })]);
 

@@ -15,6 +15,7 @@ export default async function Page({
       "production",
       "media",
       "case-studies",
+      "portfolio",
       "leads",
       "newsletter",
       "careers",
