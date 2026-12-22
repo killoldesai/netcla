@@ -16,3 +16,24 @@ test("The mobile image style asks for phone screens and rules out the web layout
   assert.doesNotMatch(mobileUiStyle, /Believable layout: left sidebar/);
   assert.match(uiStyle, /left sidebar navigation/, "web studies keep the dashboard style");
 });
+
+import { isWebsiteStudy, websiteUiStyle } from "../src/case-studies";
+import { mobileDirection, mobileComposition, mobileDirections, hashOf } from "../src/screen-directions";
+
+test("Website and shop studies get a public front end style, business apps and mobile apps do not", () => {
+  assert.equal(isWebsiteStudy(["Shopify", "eCommerce Development"]), true);
+  assert.equal(isWebsiteStudy(["Website redesign", "UI / UX Design"]), true);
+  assert.equal(isWebsiteStudy(["Website Development", "SaaS development"]), false);
+  assert.equal(isWebsiteStudy(["eCommerce Development", "Flutter"]), false);
+  assert.equal(isWebsiteStudy(["SEO Services"]), false);
+  assert.match(websiteUiStyle, /Do NOT draw an admin panel/);
+  assert.match(websiteUiStyle, /public website/);
+});
+
+test("Mobile design directions and compositions vary across studies", () => {
+  const picks = new Set(Array.from({ length: 24 }, (_, i) => mobileDirection(hashOf("study-" + i))));
+  assert.ok(picks.size >= 4, "directions spread across studies");
+  assert.ok(mobileDirections.length >= 6);
+  assert.notEqual(mobileComposition(0), mobileComposition(1));
+  assert.equal(hashOf("a"), hashOf("a"));
+});

@@ -8,6 +8,7 @@ import sharp from "sharp";
 import { seoFilename } from "./prompts/images";
 import { plainDashes } from "./prompts/punctuation";
 import { serviceCatalog } from "./case-study-catalog";
+import { mobileComposition, mobileDirection } from "./screen-directions";
 
 // Portfolio: short, card-sized sample projects per service category. Every item is an illustrative scenario
 // (no client names, sample data) and carries the same disclosure as the auto-built case studies.
@@ -26,7 +27,7 @@ export const pillars: { id: PillarId; label: string; groups: string[]; look: str
     id: "mobile",
     label: "Mobile apps",
     groups: ["Mobile App Development"],
-    look: "Three portrait mobile app screens shown side by side, flat and front-on with no phone frames, on a soft light background: a home screen, a detail screen and a form or checkout screen of the same app.",
+    look: "Portrait mobile app screens of one app, flat and front-on with no phone frames: a home screen, a detail screen and a form or checkout screen. Never a desktop or sidebar layout.",
   },
   {
     id: "ai",
@@ -147,10 +148,11 @@ export function servicesFor(pillar: PillarId) {
   return serviceCatalog.filter((s) => cfg?.groups.includes(s.group));
 }
 
+let mobileSeed = 0;
 export async function generateItem(input: { pillar: string; service?: string; industry?: string; location?: string }) {
   const cfg = pillarById(input.pillar);
   if (!cfg) throw new Error("Choose one of the six categories");
-  const used = await query("SELECT service,industry,location FROM portfolio_items WHERE status<>'archived'");
+  const used = await query("SELECT service,industry,location,pillar FROM portfolio_items WHERE status<>'archived'");
   const services = servicesFor(cfg.id);
   const pick = leastUsed(services.map((x) => x.name), used.map((u) => u.service));
   const service = services.find((s) => s.name === input.service) ?? services.find((s) => s.name === pick);
@@ -179,6 +181,16 @@ export async function generateItem(input: { pillar: string; service?: string; in
         "images: exactly two. First slot 'cover', ratio 16:9. Second slot 'detail', ratio 4:3. Each prompt is 50-120 words describing the screen content: panels, chart types, table columns, a few example row values, status chips and short labels, using the industry's own vocabulary and the local currency. Do not repeat the look text; it is added automatically. Both screens belong to the same product. Never put any name in a screen: no business, property, client, brand or person names. Use ids, codes and roles instead (for example 'Order 1042', 'Tutor T-011', 'Unit 4B').",
         "alt: factual description for screen readers, 80-125 characters.",
         `What the images show for this category: ${cfg.look}`,
+        ...(cfg.id === "mobile"
+          ? [
+              `Design direction for this app, overriding any sidebar or desktop wording above: ${mobileDirection(used.filter((u) => u.pillar === "mobile").length + (mobileSeed++ % 3))}`,
+              `Composition for both images: ${mobileComposition(used.filter((u) => u.pillar === "mobile").length)} Use a background colour that suits the design direction. Portrait phone screens only, with a status bar, never a desktop layout.`,
+              "look: describe the phone app design instead (status bar, tab bar or header style, background and card colours, corner radius, font style, icon and button style, the same entities and numbers on every screen).",
+            ]
+          : []),
+        ...(cfg.id === "web"
+          ? ["The images show the PUBLIC FRONT END that visitors see (homepage, collection or category page, product page, landing page, checkout) with header navigation, a hero, a product or feature grid and a footer. Never an admin panel, dashboard, sidebar, KPI cards or data table. look: describe the site design instead (header, hero, fonts, buttons, colours)."]
+          : []),
         "Write plain, specific sentences. No em dashes, no slogans, no hype words, no rhetorical questions.",
       ],
       schema: { title: "string", summary: "string", client: "string", problem: "string", built: "string", outcome: "string", highlights: ["string"], techStack: ["string"], duration: "string", look: "string", images: [{ slot: "cover|detail", prompt: "string", alt: "string", ratio: "16:9|4:3" }] },
