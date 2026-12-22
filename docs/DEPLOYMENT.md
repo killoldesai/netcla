@@ -12,6 +12,8 @@ Configure `PROVIDER_ENCRYPTION_KEY` identically for web and worker. Enter AWS re
 
 `AI_MAX_TOKENS` defaults to 12000; `AI_MAX_BATCH` defaults to 10; `AI_TIMEOUT_MS` defaults to 180000 and is bounded below the 10-minute job lease. Start with one worker replica, which processes one job at a time. The worker retries at most three times and recovers expired leases. Budget limits should also be set in your provider account.
 
+**Web-only hosts.** If only the web application is deployed (for example a single Nixpacks app in Coolify), set `RUN_WORKER=1` on it. The web process then runs the generation worker, email outbox and retention loop itself, and writes the same `worker_heartbeat`. Generation shares the process with the site, so use a separate worker service for heavy batches. Leave `RUN_WORKER` unset when a separate worker is running, so two workers do not compete.
+
 `TRUST_PROXY` defaults to false, which uses a shared conservative rate-limit bucket. Enable it only after verifying Coolify's reverse proxy overwrites or appends a reliable rightmost client address and direct access to port 3000 is blocked. Confirm this on staging before enabling public lead capture; a shared bucket intentionally limits total submissions while proxy trust is unconfigured.
 
 ### Launch settings
