@@ -16,6 +16,9 @@ export const mobileCompositions = [
   "Three portrait phone screens in a gentle staggered row, the middle one raised.",
 ] as const;
 
+/** The accent colour that goes with each direction, so apps differ in colour as well as layout. */
+export const mobileAccents = ["#3a5bff", "#ff7a1a", "#d9261c", "#b5532f", "#c83fa8", "#0f9d8a"] as const;
+export const mobileAccent = (n: number) => mobileAccents[Math.abs(n) % mobileAccents.length];
 export const mobileDirection = (n: number) => mobileDirections[Math.abs(n) % mobileDirections.length];
 export const mobileComposition = (n: number) => mobileCompositions[Math.abs(n) % mobileCompositions.length];
 

@@ -7,7 +7,7 @@ import { composeMetaTitle, tidyMetaTitle, titleCasePhrase } from "./prompts/meta
 import { plainDashes } from "./prompts/punctuation";
 import { industries as industryList } from "./service-directory-data";
 import { serviceCatalog } from "./case-study-catalog";
-import { hashOf, mobileComposition, mobileDirection, websiteStyleRules } from "./screen-directions";
+import { hashOf, mobileAccent, mobileComposition, mobileDirection, websiteStyleRules } from "./screen-directions";
 
 /** The vocabulary the owner can pick from, taken from the site's own service and industry directory. */
 export const serviceOptions = serviceCatalog.map((s) => s.name);
@@ -173,7 +173,9 @@ export async function ensureDesign(studyId: string, force = false): Promise<Desi
       currency: location ? currencyFor(location) : undefined,
       summary: c.summary, solution: c.solution, outcomes: c.outcomes,
       requirements: [
-        "accent: one hex colour like #1f6f5c that suits the industry. Avoid default bright blue unless it fits.",
+        mobile
+          ? `accent: exactly ${mobileAccent(hashOf(studyId))}.`
+          : "accent: one hex colour like #1f6f5c that suits the industry. Avoid default bright blue unless it fits.",
         website
           ? "nav: 4-6 header navigation links in display order, matching what this site offers (for example Shop, Collections, About, Journal, Contact)."
           : mobile
@@ -192,6 +194,7 @@ export async function ensureDesign(studyId: string, force = false): Promise<Desi
     1800,
     0.4,
   );
+  if (mobile) design.accent = mobileAccent(hashOf(studyId));
   await query("UPDATE case_studies SET design=$2,updated_at=now() WHERE id=$1", [studyId, JSON.stringify(design)]);
   return design;
 }

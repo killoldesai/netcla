@@ -37,3 +37,10 @@ test("Mobile design directions and compositions vary across studies", () => {
   assert.notEqual(mobileComposition(0), mobileComposition(1));
   assert.equal(hashOf("a"), hashOf("a"));
 });
+
+import { mobileAccent, mobileAccents } from "../src/screen-directions";
+test("Mobile apps get different accent colours per study", () => {
+  assert.equal(new Set(mobileAccents).size, mobileAccents.length);
+  assert.ok(new Set(Array.from({ length: 24 }, (_, i) => mobileAccent(hashOf("s" + i)))).size >= 4);
+  for (const a of mobileAccents) assert.match(a, /^#[0-9a-f]{6}$/);
+});
