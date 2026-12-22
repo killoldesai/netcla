@@ -214,14 +214,12 @@ export async function generateItem(input: { pillar: string; service?: string; in
 }
 
 /** Turns one saved image prompt into a picture at low quality, with the item's shared look and its category style. */
-export async function generatePortfolioImage(imageId: string) {
+export async function portfolioImagePrompt(imageId: string) {
   const [img] = await query(
     "SELECT i.*,p.title,p.slug,p.pillar,p.location,p.content FROM portfolio_images i JOIN portfolio_items p ON p.id=i.item_id WHERE i.id=$1",
     [imageId],
   );
   if (!img) throw new Error("Image not found");
-  const d = await defaults();
-  if (!d.imageModel) throw new Error("Choose an image model in Settings first");
   const content = contentSchema.parse(img.content);
   const cfg = pillarById(img.pillar);
   const prompt = [
@@ -231,6 +229,13 @@ export async function generatePortfolioImage(imageId: string) {
     `Local currency: ${currencyFor(img.location)}.`,
     `Composition for a ${img.ratio} frame.`,
   ].filter(Boolean).join("\n\n");
+  return { img, prompt };
+}
+
+export async function generatePortfolioImage(imageId: string) {
+  const { img, prompt } = await portfolioImagePrompt(imageId);
+  const d = await defaults();
+  if (!d.imageModel) throw new Error("Choose an image model in Settings first");
   try {
     const { reference } = await generateHero({
       model: d.imageModel,
