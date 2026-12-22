@@ -228,6 +228,7 @@ export async function portfolioImagePrompt(imageId: string) {
     `Style: ${cfg?.look ?? ""} ${baseRules}`,
     `Local currency: ${currencyFor(img.location)}.`,
     `Composition for a ${img.ratio} frame.`,
+    "Never show colour codes such as #fef3c7, file names or instructions as visible text.",
   ].filter(Boolean).join("\n\n");
   return { img, prompt };
 }

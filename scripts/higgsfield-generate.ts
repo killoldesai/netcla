@@ -1,5 +1,5 @@
 // Generates case study and portfolio screenshots on this machine through the Higgsfield API and saves them as PNG files.
-// The key and secret come from your own terminal environment (HF_API_KEY_ID, HF_API_KEY_SECRET), never from a file in this repo.
+// The key comes from the process environment (HF_API_KEY, or HF_API_KEY_ID and HF_API_KEY_SECRET), never from a file in this repo, and is never printed.
 //   $env:HF_API_KEY_ID="..."; $env:HF_API_KEY_SECRET="..."
 //   npx tsx --env-file-if-exists=.env scripts/higgsfield-generate.ts <out-dir> [--model muse|ideogram] [--limit N] [--portfolio slug1,slug2|auto|all] [--dry]
 // --portfolio auto = every sample except the mobile ones, all = including mobile. Case study images without a picture (just planned in admin) are always included. The database is only read.
@@ -18,10 +18,10 @@ const dry = args.includes("--dry");
 const portfolio = flag("portfolio");
 fs.mkdirSync(outDir, { recursive: true });
 
-const id = process.env.HF_API_KEY_ID, secret = process.env.HF_API_KEY_SECRET;
-if (!dry && (!id || !secret)) { console.error("Set HF_API_KEY_ID and HF_API_KEY_SECRET in this terminal first."); process.exit(1); }
-const headers = { Authorization: `Key ${id}:${secret}`, "Content-Type": "application/json" };
-const base = "https://api.higgsfield.ai";
+const key = process.env.HF_API_KEY?.trim() || (process.env.HF_API_KEY_ID && process.env.HF_API_KEY_SECRET ? `${process.env.HF_API_KEY_ID}:${process.env.HF_API_KEY_SECRET}` : "");
+if (!dry && !key) { console.error("Set HF_API_KEY (or HF_API_KEY_ID and HF_API_KEY_SECRET) in this terminal first."); process.exit(1); }
+const headers = { Authorization: `Key ${key}`, "Content-Type": "application/json" };
+const base = (process.env.HF_API_BASE_URL || "https://api.higgsfield.ai").replace(/\/$/, "");
 const ratios = new Set(["1:1", "16:9", "4:3", "3:2"]);
 
 type Job = { file: string; kind: "study" | "portfolio"; imageId: string; ratio: string; alt: string; prompt: string };

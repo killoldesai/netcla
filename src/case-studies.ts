@@ -545,7 +545,7 @@ export async function studyImagePrompt(id: string, useBrandStyle = true) {
   const design = await ensureDesign(img.study_id);
   const look = img.style === "ui" ? lookBlock(design, mobile, website, img.study_id) : `Accent colour: ${design.accent}.`;
   const prompt = useBrandStyle
-    ? `${img.prompt}\n\n${look ? look + "\n\n" : ""}Style: ${img.style === "ui" ? (mobile ? mobileUiStyle : website ? websiteUiStyle : uiStyle) : diagramStyle}\nComposition for a ${img.ratio} frame.`
+    ? `${img.prompt}\n\n${look ? look + "\n\n" : ""}Style: ${img.style === "ui" ? (mobile ? mobileUiStyle : website ? websiteUiStyle : uiStyle) : diagramStyle}\nComposition for a ${img.ratio} frame.\nNever show colour codes such as #fef3c7, file names or instructions as visible text.`
     : (img.prompt as string);
   return { img, prompt };
 }
