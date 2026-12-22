@@ -1,8 +1,8 @@
 // Generates case study and portfolio screenshots on this machine through the Higgsfield API and saves them as PNG files.
 // The key and secret come from your own terminal environment (HF_API_KEY_ID, HF_API_KEY_SECRET), never from a file in this repo.
 //   $env:HF_API_KEY_ID="..."; $env:HF_API_KEY_SECRET="..."
-//   npx tsx --env-file-if-exists=.env scripts/higgsfield-generate.ts <out-dir> [--model muse|ideogram] [--limit N] [--portfolio slug1,slug2|auto] [--dry]
-// Case study images without a picture (just planned in admin) are always included. The database is only read.
+//   npx tsx --env-file-if-exists=.env scripts/higgsfield-generate.ts <out-dir> [--model muse|ideogram] [--limit N] [--portfolio slug1,slug2|auto|all] [--dry]
+// --portfolio auto = every sample except the mobile ones, all = including mobile. Case study images without a picture (just planned in admin) are always included. The database is only read.
 import fs from "node:fs";
 import path from "node:path";
 import { query } from "../src/db";
@@ -31,8 +31,8 @@ for (const r of await query("SELECT i.id FROM case_study_images i JOIN case_stud
   jobs.push({ file: `study-${img.id}.png`, kind: "study", imageId: img.id, ratio: img.ratio, alt: img.alt || String(img.prompt).slice(0, 120), prompt });
 }
 if (portfolio) {
-  const where = portfolio === "auto" ? "p.origin<>'live'" : "p.slug = ANY($1)";
-  for (const r of await query(`SELECT i.id FROM portfolio_images i JOIN portfolio_items p ON p.id=i.item_id WHERE ${where} ORDER BY p.pillar,p.sort,i.sort`, portfolio === "auto" ? [] : [portfolio.split(",")])) {
+  const where = portfolio === "auto" ? "p.origin<>'live' AND p.pillar<>'mobile'" : portfolio === "all" ? "p.origin<>'live'" : "p.slug = ANY($1)";
+  for (const r of await query(`SELECT i.id FROM portfolio_images i JOIN portfolio_items p ON p.id=i.item_id WHERE ${where} ORDER BY p.pillar,p.sort,i.sort`, portfolio === "auto" || portfolio === "all" ? [] : [portfolio.split(",")])) {
     const { img, prompt } = await portfolioImagePrompt(r.id as string);
     jobs.push({ file: `portfolio-${img.id}.png`, kind: "portfolio", imageId: img.id, ratio: img.ratio, alt: img.alt, prompt });
   }
