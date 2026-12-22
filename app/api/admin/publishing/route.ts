@@ -1,4 +1,5 @@
 import { purgePublicPages } from "@/public-cache";
+import { createGuides, guideInputSchema } from "@/guide-create";
 import { specForContent } from "@/prompts/templates";
 import { requireOwner, assertOrigin } from "@/auth";
 import { credentialStatus } from "@/provider-credentials";
@@ -148,6 +149,9 @@ async function handlePOST(request: Request) {
           await loadSpecifications(),
           body.apply === true,
         );
+        break;
+      case "create-guides":
+        result = await createGuides(z.array(guideInputSchema).min(1).max(12).parse(body.guides));
         break;
       case "queue":
         result = { runs: await queuePages(body.input) };
