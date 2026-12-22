@@ -7,7 +7,8 @@ import { composeMetaTitle, tidyMetaTitle, titleCasePhrase } from "./prompts/meta
 import { plainDashes } from "./prompts/punctuation";
 import { industries as industryList } from "./service-directory-data";
 import { serviceCatalog } from "./case-study-catalog";
-import { hashOf, mobileComposition, mobileDirection, websiteStyleRules } from "./screen-directions";
+import { hashOf, mobileComposition, websiteStyleRules } from "./screen-directions";
+import { lookById, pickLook, type LookKind } from "./look-library";
 
 /** The vocabulary the owner can pick from, taken from the site's own service and industry directory. */
 export const serviceOptions = serviceCatalog.map((s) => s.name);
@@ -105,8 +106,8 @@ const imagePlanSchema = z.object({
 /** Realistic product-screen look for dashboards, admin panels and app screens. */
 export const uiStyle = [
   "Photorealistic high-fidelity product UI screenshot rendered flat-on, as a real shipped SaaS web application, not an illustration.",
-  "Clean modern interface that follows the product look given in the brief exactly: same palette, same sidebar, same top bar, same fonts, same chart and table styling on every screen.",
-  "Believable layout: left sidebar navigation, top bar with search and avatar, KPI cards, line and bar charts, data tables with several rows, status chips, filters.",
+  "Clean modern interface that follows the product look given in the brief exactly: same palette, same navigation, same header, same fonts, same chart and table styling on every screen.",
+  "Believable layout that follows the navigation layout in the brief, with KPI cards, line and bar charts, data tables with several rows, status chips, filters.",
   "Use short, legible English labels and plausible sample numbers. Keep text crisp and correctly spelled.",
   "No company, client, brand or product names anywhere in the image: the top bar shows only a plain grey logo placeholder and the page title, and labels are generic (Orders, Customers, Revenue, Inventory).",
   "Currency values use the client's local currency given in the brief. No device frames, no browser chrome, no people, no real brand logos, no watermarks.",
@@ -147,17 +148,24 @@ export const designSchema = z.object({
   nav: list(7, 40),
   styleGuide: text(1200),
   dataset: text(1200),
+  /** The look from the look library this study uses, and its navigation layout. */
+  direction: z.string().max(60).catch("").default(""),
+  layout: text(300),
 });
 export type Design = z.infer<typeof designSchema>;
 
 export async function ensureDesign(studyId: string, force = false): Promise<Design> {
   const s = await study(studyId);
   const current = designSchema.parse(s.design ?? {});
-  if (!force && current.styleGuide && current.nav.length) return current;
+  if (!force && current.styleGuide && current.nav.length && lookById(current.direction)) return current;
   const c = contentSchema.parse(s.content);
   const location = c.client?.location || "";
   const mobile = isMobileStudy(c.services);
   const website = isWebsiteStudy(c.services);
+  const kind: LookKind = mobile ? "mobile" : website ? "web" : "app";
+  const kept = lookById(current.direction);
+  const used = (await query("SELECT design->>'direction' d FROM case_studies WHERE id<>$1", [studyId])).map((r) => r.d as string);
+  const look = kept && kept.kind === kind ? kept : pickLook(kind, used);
   const design = await ask(
     designSchema,
     {
@@ -173,17 +181,13 @@ export async function ensureDesign(studyId: string, force = false): Promise<Desi
       currency: location ? currencyFor(location) : undefined,
       summary: c.summary, solution: c.solution, outcomes: c.outcomes,
       requirements: [
-        "accent: one hex colour like #1f6f5c that suits the industry. Avoid default bright blue unless it fits.",
+        `accent: exactly ${look.accent}.`,
         website
           ? "nav: 4-6 header navigation links in display order, matching what this site offers (for example Shop, Collections, About, Journal, Contact)."
           : mobile
           ? "nav: 4-5 bottom tab bar labels in display order, matching what this app does (for example Home, Bookings, Messages, Profile)."
           : "nav: 4-6 left sidebar item labels in display order, matching what this product does (for example Overview, Shipments, Documents, Reports, Settings).",
-        website
-          ? "styleGuide: 70-130 words fixing the look for ALL pages: header style and colour, hero style, page background and card colours, corner radius, heading and body font style, button style, image treatment, footer style. A public front end with no sidebar."
-          : mobile
-          ? `styleGuide: 70-130 words fixing the look for ALL phone screens, following this design direction: ${mobileDirection(hashOf(studyId))} Cover: status bar, bottom tab bar style, header style, background and card colours, corner radius, font style, icon style, button style, chart colours and style, status chip colours. No sidebar.`
-          : "styleGuide: 70-130 words fixing the look for ALL screens: sidebar width and colour, top bar contents (page title, search field, avatar, no names), page background and card colours, corner radius, font style, chart colours and style, table density, status chip colours.",
+        `styleGuide: 70-130 words fixing the look for ALL ${website ? "pages" : mobile ? "phone screens" : "screens"}, built on this visual identity: keep its colours, fonts and character and add detail. Identity: ${look.text} Layout: ${look.layout} ${website ? "A public front end with no sidebar." : mobile ? "Describe status bar, tab bar, header, cards, buttons and icons." : "Describe the top bar contents (page title, search field, avatar, no names), card style, corner radius, chart colours and style, table density and status chip colours."}`,
         "dataset: 70-130 words listing the SAME 5-8 entities (reference ids, customer or item names that are generic, no company names), the headline numbers every screen reuses (taken from outcomes where present) and the reporting period, in the local currency.",
         "No company, client, brand or product names anywhere.",
       ],
@@ -192,6 +196,9 @@ export async function ensureDesign(studyId: string, force = false): Promise<Desi
     1800,
     0.4,
   );
+  design.accent = look.accent;
+  design.direction = look.id;
+  design.layout = look.layout;
   await query("UPDATE case_studies SET design=$2,updated_at=now() WHERE id=$1", [studyId, JSON.stringify(design)]);
   return design;
 }
@@ -223,7 +230,7 @@ const lookBlock = (d: Design, mobile = false, website = false, studyId = "") =>
     : [
     "ALL screens in this set are the SAME product. Keep this look identical. If the screen description names different colours or navigation, ignore that and follow this look.",
     `Accent colour: ${d.accent}.`,
-    `Always show the same left sidebar with these items in this order (highlight the item that matches the screen): ${d.nav.join(", ")}. Always show the same top bar.`,
+    `Navigation: ${d.layout || "a left sidebar"} Use these items in this order (highlight the item that matches the screen): ${d.nav.join(", ")}. Always show the same top bar or header.`,
     `Look: ${d.styleGuide}`,
     `Sample data to reuse: ${d.dataset}`,
   ].join("\n");

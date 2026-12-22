@@ -8,7 +8,8 @@ import sharp from "sharp";
 import { seoFilename } from "./prompts/images";
 import { plainDashes } from "./prompts/punctuation";
 import { serviceCatalog } from "./case-study-catalog";
-import { mobileComposition, mobileDirection } from "./screen-directions";
+import { mobileComposition } from "./screen-directions";
+import { pickLook, type LookKind } from "./look-library";
 
 // Portfolio: short, card-sized sample projects per service category. Every item is an illustrative scenario
 // (no client names, sample data) and carries the same disclosure as the auto-built case studies.
@@ -77,6 +78,7 @@ export const contentSchema = z.object({
   techStack: list(10, 40),
   duration: text(60),
   look: text(500),
+  direction: z.string().max(60).optional(),
   disclosure: text(300),
   /** Live projects only: the address of the real site. */
   liveUrl: z.string().default("").transform((v) => v.trim().slice(0, 200)),
@@ -148,17 +150,18 @@ export function servicesFor(pillar: PillarId) {
   return serviceCatalog.filter((s) => cfg?.groups.includes(s.group));
 }
 
-let mobileSeed = 0;
 export async function generateItem(input: { pillar: string; service?: string; industry?: string; location?: string }) {
   const cfg = pillarById(input.pillar);
   if (!cfg) throw new Error("Choose one of the six categories");
-  const used = await query("SELECT service,industry,location,pillar FROM portfolio_items WHERE status<>'archived'");
+  const used = await query("SELECT service,industry,location,pillar,content->>'direction' direction FROM portfolio_items WHERE status<>'archived'");
   const services = servicesFor(cfg.id);
   const pick = leastUsed(services.map((x) => x.name), used.map((u) => u.service));
   const service = services.find((s) => s.name === input.service) ?? services.find((s) => s.name === pick);
   if (!service) throw new Error("No services found for this category");
   const industry = input.industry && industryOptions.includes(input.industry) ? input.industry : leastUsed(industryOptions, used.map((u) => u.industry));
   const location = input.location && locationOptions.includes(input.location) ? input.location : leastUsed(locationOptions, used.map((u) => u.location));
+  const kind: LookKind = cfg.id === "mobile" ? "mobile" : cfg.id === "web" ? "web" : "app";
+  const chosen = pickLook(kind, used.map((u) => u.direction as string));
   const existing = (await query("SELECT title FROM portfolio_items WHERE status<>'archived' UNION SELECT title FROM case_studies WHERE status<>'archived' LIMIT 60")).map((r) => r.title as string);
   const out = await ask(
     generated,
@@ -181,16 +184,10 @@ export async function generateItem(input: { pillar: string; service?: string; in
         "images: exactly two. First slot 'cover', ratio 16:9. Second slot 'detail', ratio 4:3. Each prompt is 50-120 words describing the screen content: panels, chart types, table columns, a few example row values, status chips and short labels, using the industry's own vocabulary and the local currency. Do not repeat the look text; it is added automatically. Both screens belong to the same product. Never put any name in a screen: no business, property, client, brand or person names. Use ids, codes and roles instead (for example 'Order 1042', 'Tutor T-011', 'Unit 4B').",
         "alt: factual description for screen readers, 80-125 characters.",
         `What the images show for this category: ${cfg.look}`,
-        ...(cfg.id === "mobile"
-          ? [
-              `Design direction for this app, overriding any sidebar or desktop wording above: ${mobileDirection(used.filter((u) => u.pillar === "mobile").length + (mobileSeed++ % 3))}`,
-              `Composition for both images: ${mobileComposition(used.filter((u) => u.pillar === "mobile").length)} Use a background colour that suits the design direction. Portrait phone screens only, with a status bar, never a desktop layout.`,
-              "look: describe the phone app design instead (status bar, tab bar or header style, background and card colours, corner radius, font style, icon and button style, the same entities and numbers on every screen).",
-            ]
-          : []),
-        ...(cfg.id === "web"
-          ? ["The images show the PUBLIC FRONT END that visitors see (homepage, collection or category page, product page, landing page, checkout) with header navigation, a hero, a product or feature grid and a footer. Never an admin panel, dashboard, sidebar, KPI cards or data table. look: describe the site design instead (header, hero, fonts, buttons, colours)."]
-          : []),
+        `Visual identity for both images, which the shared look must follow and the image prompts must not contradict: ${chosen.text} Layout: ${chosen.layout}`,
+        "Image prompts describe screen content only and never name colours or fonts, because the shared look sets them.",
+        ...(cfg.id === "mobile" ? [`Composition for both images: ${mobileComposition(used.filter((u) => u.pillar === "mobile").length)} Portrait phone screens only, with a status bar, never a desktop layout.`] : []),
+        ...(cfg.id === "web" ? ["The images show the PUBLIC FRONT END that visitors see (homepage, collection or category page, product page, landing page, checkout) with header navigation, a hero, a product or feature grid and a footer. Never an admin panel, dashboard, sidebar, KPI cards or data table."] : []),
         "Write plain, specific sentences. No em dashes, no slogans, no hype words, no rhetorical questions.",
       ],
       schema: { title: "string", summary: "string", client: "string", problem: "string", built: "string", outcome: "string", highlights: ["string"], techStack: ["string"], duration: "string", look: "string", images: [{ slot: "cover|detail", prompt: "string", alt: "string", ratio: "16:9|4:3" }] },
@@ -204,7 +201,7 @@ export async function generateItem(input: { pillar: string; service?: string; in
     ].join("\n"),
   );
   const { images, ...rest } = out;
-  const content = contentSchema.parse({ ...rest, disclosure: DISCLOSURE });
+  const content = contentSchema.parse({ ...rest, look: `${chosen.text} ${chosen.layout}`, direction: chosen.id, disclosure: DISCLOSURE });
   const slug = await uniqueSlug(out.title);
   const [{ n }] = await query("SELECT COALESCE(max(sort),-1)+1 n FROM portfolio_items WHERE pillar=$1", [cfg.id]);
   const [row] = await query(
