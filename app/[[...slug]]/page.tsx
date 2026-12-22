@@ -21,7 +21,7 @@ import { V3Page } from "@/v3-page";
 import { newsletterReady } from "@/ses-newsletter";
 import { verifiedV3Content } from "@/v3-evidence";
 import { withAssetNames } from "@/asset-names";
-import { structureRedirects } from "@/site-structure";
+import { sitePage, structureRedirects } from "@/site-structure";
 import { legacyRedirects } from "@/legacy-redirects";
 import { homeMeta } from "@/home/copy";
 import { isIndexable, shareImage } from "@/seo-policy";
@@ -126,7 +126,7 @@ export default async function Page({ params }: Props) {
         paths={paths}
         vacancies={vacancies as any}
         newsletterEnabled={path === "/blog" && (await newsletterReady())}
-        posts={path === "/blog" || path.startsWith("/blog/") ? await blogPosts() : []}
+        posts={path === "/blog" || path.startsWith("/blog/") || sitePage(path)?.type === "service" || sitePage(path)?.type === "technology" || sitePage(path)?.type === "hire" ? await blogPosts() : []}
         relatedStudies={<RelatedWork path={path} />}
         published={p.first_published_at}
         modified={p.created_at}

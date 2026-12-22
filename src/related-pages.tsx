@@ -5,7 +5,7 @@ import { V2Icon, v2img, v2dim } from "./site/v2/ui";
 import { PAGE_KIND, relTint, spotForPage } from "./site/v2/spots";
 
 type Link = { path: string; text: string; blurb?: string };
-type Block = { heading: string; sections: { title?: string; links: Link[] }[] };
+export type Block = { heading: string; sections: { title?: string; links: Link[] }[] };
 
 /** A hire page and the service page for the same technology: each should link to the other. */
 const hireToService: Record<string, string> = {
@@ -131,14 +131,18 @@ export function relatedPages(path: string, paths: string[]): Block | null {
 
 /** Contextual links block. `v2` renders v2 catgrid cards; otherwise the legacy related markup. */
 export function RelatedPages({ path, paths, v2 = false }: { path: string; paths: string[]; v2?: boolean }) {
-  const block = relatedPages(path, paths);
+  return <RelatedBlock block={relatedPages(path, paths)} id="related-pages-title" v2={v2} />;
+}
+
+/** Renders one block of links, shared by the structural related pages and the guide and service cross-links. */
+export function RelatedBlock({ block, id, v2 = false }: { block: Block | null; id: string; v2?: boolean }) {
   if (!block) return null;
   if (v2) {
     return (
-      <section className="sec v3-related-pages" aria-labelledby="related-pages-title">
+      <section className="sec v3-related-pages" aria-labelledby={id}>
         <div className="wrap">
           <div className="sec__head rv">
-            <h2 className="h2" id="related-pages-title">{block.heading}</h2>
+            <h2 className="h2" id={id}>{block.heading}</h2>
           </div>
           {block.sections.map((s, i) => (
             <div key={s.title ?? i} className="v3-related-pages-group">
@@ -168,10 +172,10 @@ export function RelatedPages({ path, paths, v2 = false }: { path: string; paths:
     );
   }
   return (
-    <section className="v3-related-pages gen-related" aria-labelledby="related-pages-title">
+    <section className="v3-related-pages gen-related" aria-labelledby={id}>
       <link rel="stylesheet" href="/assets/nx/related.css?v=20261017" />
       <div className="v3-wrap container">
-        <h2 id="related-pages-title" className="related__title">{block.heading}</h2>
+        <h2 id={id} className="related__title">{block.heading}</h2>
         {block.sections.map((s, i) => (
           <div key={s.title ?? i} className="v3-related-pages-group related__group">
             {s.title && <p className="v3-related-pages-title related__label">{s.title}</p>}

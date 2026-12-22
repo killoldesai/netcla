@@ -24,7 +24,8 @@ import { CareersSections, isCareersContent } from "./careers-page";
 import { FaqSections, isFaqContent } from "./faq-page";
 import type { BlogPost } from "./blog-types";
 import { RelatedGuides } from "./related-guides";
-import { RelatedPages } from "./related-pages";
+import { RelatedBlock, RelatedPages } from "./related-pages";
+import { guidesBlock, servicesForGuide } from "./guide-links";
 import { SiteStyles, IconSprite, Button, ArrowLink, Breadcrumbs, HeroArt, Icon as NxIcon } from "./site/ui";
 import { SiteFooter } from "./site/footer";
 import { SiteBehaviors } from "./site/behaviors";
@@ -987,6 +988,8 @@ export function V3Page({
         {!sections.some((s) => s.id === "cta-banner" && !s.omitted) && afterContent}
         {!(v2 && skeleton && sections.some((s) => s.id === "related-services" && !s.omitted)) && !(v2 && renderer === "about") && <RelatedPages path={path} paths={paths} v2={v2} />}
         {!studiesBeforeCta && studiesNode}
+        {path.startsWith("/blog/") && <RelatedBlock block={servicesForGuide(posts.find((p) => p.path === path), new Set(paths))} id="guide-services-title" v2={v2} />}
+        {!path.startsWith("/blog") && <RelatedBlock block={guidesBlock(path, posts)} id="service-guides-title" v2={v2} />}
         {path.startsWith("/blog/") && <RelatedGuides posts={posts} path={path} v2={v2} />}
         {v2 && renderer !== "contact" && !(["about", "skeleton", "guide", "engagement", "how-work", "why-choose"].includes(renderer) && sections.some((s) => s.id === "cta-banner" && !s.omitted)) && <V2CtaBand href={ctaHref} />}
       </main>

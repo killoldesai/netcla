@@ -16,5 +16,5 @@ export default async function sitemap() {
   const caseStudies = studies.length ? [{ url: absoluteUrl("/case-studies") }, ...studies.map((c) => ({ url: absoluteUrl("/case-studies/" + c.slug), lastModified: c.publishedAt ?? undefined }))] : [];
   const items = await publicItems().catch(() => []);
   const portfolio = items.length ? [...(pages.some((p) => p.url === absoluteUrl("/portfolio")) ? [] : [{ url: absoluteUrl("/portfolio") }]), ...items.map((i) => ({ url: absoluteUrl("/portfolio/" + i.slug), lastModified: i.publishedAt ?? undefined }))] : [];
-  return [...pages, ...caseStudies, ...portfolio, { url: absoluteUrl(company.founder.path) }];
+  return [...pages, ...caseStudies, ...portfolio, { url: absoluteUrl(company.founder.path) }, { url: absoluteUrl("/sitemap") }];
 }
