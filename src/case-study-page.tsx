@@ -291,7 +291,13 @@ export function CaseStudyView({ title, content: c, images, paths, preview, relat
   );
 }
 
-export function CaseStudyIndex({ studies, paths }: { studies: Card[]; paths: string[] }) {
+export const CASE_PAGE_SIZE = 9;
+
+export function CaseStudyIndex({ studies: all, paths, page = 1 }: { studies: Card[]; paths: string[]; page?: number }) {
+  const pages = Math.max(1, Math.ceil(all.length / CASE_PAGE_SIZE));
+  const current = Math.min(Math.max(1, page), pages);
+  const studies = all.slice((current - 1) * CASE_PAGE_SIZE, current * CASE_PAGE_SIZE);
+  const pageHref = (n: number) => "/case-studies" + (n > 1 ? `?page=${n}` : "") + "#studies";
   return (
     <V2Shell page="case-studies" paths={paths}>
       <SceneHero
@@ -312,7 +318,8 @@ export function CaseStudyIndex({ studies, paths }: { studies: Card[]; paths: str
           {studies.length === 0 ? (
             <p className="lead muted">Case studies are being added. Check back soon.</p>
           ) : (
-            <div className="cs-cards">
+            <>
+            <div className="cs-cards cs-cards--three">
               {studies.map((s, i) => {
                 const meta = [s.content.client.industry, s.content.client.location].filter(Boolean);
                 return (
@@ -340,6 +347,16 @@ export function CaseStudyIndex({ studies, paths }: { studies: Card[]; paths: str
                 );
               })}
             </div>
+            {pages > 1 && (
+              <nav className="pf-pager" aria-label="Case study pages">
+                {current > 1 && <a href={pageHref(current - 1)} rel="prev">Previous</a>}
+                {Array.from({ length: pages }, (_, n) => (
+                  <a key={n} href={pageHref(n + 1)} aria-current={n + 1 === current ? "page" : undefined}>{n + 1}</a>
+                ))}
+                {current < pages && <a href={pageHref(current + 1)} rel="next">Next</a>}
+              </nav>
+            )}
+            </>
           )}
         </div>
       </section>
