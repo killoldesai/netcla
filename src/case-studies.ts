@@ -133,9 +133,16 @@ export const websiteUiStyle = [
   "No company, client, brand or product names anywhere in the image: the logo is a plain grey placeholder and labels are generic. Currency values use the client's local currency given in the brief. No people, no real brand logos, no watermarks.",
 ].join(" ");
 
+/** Flat diagram style for architecture and workflow images: no characters, one accent colour. */
+export const diagramStyle = [
+  "Flat vector technical diagram on a plain background, in a restrained palette built around the study's accent colour.",
+  "Rounded rectangles as nodes joined by thin arrows, small simple line icons inside the nodes, a few short generic English labels spelled correctly.",
+  "Strictly no people, no faces, no characters, no hands, no 3D, no gradients, no shadows, no device mockups, no company names or logos.",
+].join(" ");
+
 export const mobileUiStyle = [
   "High-fidelity mobile app design, flat and front-on, as a real shipped iOS or Android app, not an illustration.",
-  "Show TWO or THREE tall portrait phone screens of the same app side by side, each about twice as tall as it is wide, on a soft light background with wide margins. Each screen has a status bar at the top and a bottom tab bar with 4 or 5 icons and short labels.",
+  "Show TWO or THREE tall portrait phone screens of the same app side by side, each about twice as tall as it is wide, on a plain background that suits the product look with wide margins. Each screen has a status bar at the top and a bottom tab bar with 4 or 5 icons and short labels.",
   "Mobile patterns only: stacked cards, list rows with thumbnails, large touch-friendly buttons, bottom sheets, segmented controls. Do NOT draw a left sidebar, a desktop top navigation bar, wide data tables or a browser window.",
   "Follow the product look given in the brief: same palette, fonts and icon style on every screen.",
   "Use short, legible English labels and plausible sample numbers. Keep text crisp and correctly spelled.",
@@ -528,18 +535,25 @@ export async function saveImage(id: string, input: { prompt?: string; alt?: stri
 }
 
 /** Turns the saved prompt into a picture. The brand style is appended unless the prompt already carries its own. */
-export async function generateStudyImage(id: string, useBrandStyle = true) {
+/** The full prompt for one case study image: its own description, the study's shared look and the image style. */
+export async function studyImagePrompt(id: string, useBrandStyle = true) {
   const [img] = await query("SELECT i.*,s.title,s.slug,s.content study_content FROM case_study_images i JOIN case_studies s ON s.id=i.study_id WHERE i.id=$1", [id]);
   if (!img) throw new Error("Image not found");
-  const d = await defaults();
-  if (!d.imageModel) throw new Error("Choose an image model in Settings first");
   const services = contentSchema.parse(img.study_content).services;
   const mobile = isMobileStudy(services);
   const website = isWebsiteStudy(services);
-  const look = img.style === "ui" ? lookBlock(await ensureDesign(img.study_id), mobile, website, img.study_id) : "";
+  const design = await ensureDesign(img.study_id);
+  const look = img.style === "ui" ? lookBlock(design, mobile, website, img.study_id) : `Accent colour: ${design.accent}.`;
   const prompt = useBrandStyle
-    ? `${img.prompt}\n\n${look ? look + "\n\n" : ""}Style: ${img.style === "ui" ? (mobile ? mobileUiStyle : website ? websiteUiStyle : uiStyle) : imageStyle}\nComposition for a ${img.ratio} frame.`
-    : img.prompt;
+    ? `${img.prompt}\n\n${look ? look + "\n\n" : ""}Style: ${img.style === "ui" ? (mobile ? mobileUiStyle : website ? websiteUiStyle : uiStyle) : diagramStyle}\nComposition for a ${img.ratio} frame.\nNever show colour codes such as #fef3c7, file names or instructions as visible text.`
+    : (img.prompt as string);
+  return { img, prompt };
+}
+
+export async function generateStudyImage(id: string, useBrandStyle = true) {
+  const { img, prompt } = await studyImagePrompt(id, useBrandStyle);
+  const d = await defaults();
+  if (!d.imageModel) throw new Error("Choose an image model in Settings first");
   try {
     const { reference } = await generateHero({
       model: d.imageModel,
