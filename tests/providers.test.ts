@@ -116,3 +116,22 @@ function generate(
         },
   );
 }
+test("Anthropic retries without temperature when the model rejects it", async () => {
+  const original = globalThis.fetch;
+  const bodies: any[] = [];
+  globalThis.fetch = async (_url, options) => {
+    const body = JSON.parse(options!.body as string);
+    bodies.push(body);
+    if ("temperature" in body)
+      return Response.json({ error: { message: "`temperature` is deprecated for this model." } }, { status: 400 });
+    return Response.json({ stop_reason: "end_turn", content: [{ type: "text", text: "{}" }], usage: {}, model: "m" });
+  };
+  try {
+    const r = await rawGenerate("anthropic" as any, "m", "p", 100, { provider: "anthropic", apiKey: "mock-only-key" } as any, { temperature: 0.4 });
+    assert.equal(r.text, "{}");
+    assert.equal(bodies.length, 2);
+    assert.ok(!("temperature" in bodies[1]));
+  } finally {
+    globalThis.fetch = original;
+  }
+});
