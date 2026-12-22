@@ -7,6 +7,7 @@ import { composeMetaTitle, tidyMetaTitle, titleCasePhrase } from "./prompts/meta
 import { plainDashes } from "./prompts/punctuation";
 import { industries as industryList } from "./service-directory-data";
 import { serviceCatalog } from "./case-study-catalog";
+import { hashOf, mobileComposition, mobileDirection, websiteStyleRules } from "./screen-directions";
 
 /** The vocabulary the owner can pick from, taken from the site's own service and industry directory. */
 export const serviceOptions = serviceCatalog.map((s) => s.name);
@@ -115,6 +116,22 @@ const mobileServiceNames = new Set(["Mobile App Development", "iOS apps", "Andro
 /** True when the study is about a phone app, so its screenshots must show phone screens, not a web dashboard. */
 export const isMobileStudy = (services: string[] | undefined) => (services ?? []).some((s) => mobileServiceNames.has(s));
 
+const websiteServiceNames = new Set(["UI / UX Design", "Website Development", "eCommerce Development", "Web design", "Website redesign", "Shopify", "WooCommerce", "Magento"]);
+const appServiceNames = new Set(["Custom Software Development", "Web applications", "SaaS development", "MVP development", "Enterprise software", "Digital transformation", "API development", "AI & Machine Learning", "AI chatbots", "LLM development", "AI automation", "Computer vision", "Data science", "IoT development", "Blockchain"]);
+/** True when the study is about a public website or online shop and not about a business application, so its screenshots show the front end. */
+export const isWebsiteStudy = (services: string[] | undefined) => {
+  const list = services ?? [];
+  return !isMobileStudy(list) && list.some((s) => websiteServiceNames.has(s)) && !list.some((s) => appServiceNames.has(s));
+};
+
+export const websiteUiStyle = [
+  "Photorealistic high-fidelity design screenshot of a real, modern public website, not an illustration.",
+  websiteStyleRules,
+  "Follow the product look given in the brief exactly: same palette, fonts, header and button styling on every screen.",
+  "Use short, legible English labels and plausible prices. Keep text crisp and correctly spelled.",
+  "No company, client, brand or product names anywhere in the image: the logo is a plain grey placeholder and labels are generic. Currency values use the client's local currency given in the brief. No people, no real brand logos, no watermarks.",
+].join(" ");
+
 export const mobileUiStyle = [
   "High-fidelity mobile app design, flat and front-on, as a real shipped iOS or Android app, not an illustration.",
   "Show TWO or THREE tall portrait phone screens of the same app side by side, each about twice as tall as it is wide, on a soft light background with wide margins. Each screen has a status bar at the top and a bottom tab bar with 4 or 5 icons and short labels.",
@@ -139,10 +156,14 @@ export async function ensureDesign(studyId: string, force = false): Promise<Desi
   if (!force && current.styleGuide && current.nav.length) return current;
   const c = contentSchema.parse(s.content);
   const location = c.client?.location || "";
+  const mobile = isMobileStudy(c.services);
+  const website = isWebsiteStudy(c.services);
   const design = await ask(
     designSchema,
     {
-      task: isMobileStudy(contentSchema.parse(s.content).services)
+      task: website
+        ? "Define the single visual identity and sample data of the public WEBSITE or ONLINE SHOP in this case study, so every page screenshot of it looks like the same site."
+        : mobile
         ? "Define the single visual identity and sample data of the MOBILE APP in this case study, so every phone screenshot of it looks like the same product."
         : "Define the single visual identity and sample data of the web app in this case study, so every screenshot of it looks like the same product.",
       title: s.title,
@@ -153,11 +174,15 @@ export async function ensureDesign(studyId: string, force = false): Promise<Desi
       summary: c.summary, solution: c.solution, outcomes: c.outcomes,
       requirements: [
         "accent: one hex colour like #1f6f5c that suits the industry. Avoid default bright blue unless it fits.",
-        isMobileStudy(c.services)
+        website
+          ? "nav: 4-6 header navigation links in display order, matching what this site offers (for example Shop, Collections, About, Journal, Contact)."
+          : mobile
           ? "nav: 4-5 bottom tab bar labels in display order, matching what this app does (for example Home, Bookings, Messages, Profile)."
           : "nav: 4-6 left sidebar item labels in display order, matching what this product does (for example Overview, Shipments, Documents, Reports, Settings).",
-        isMobileStudy(c.services)
-          ? "styleGuide: 70-130 words fixing the look for ALL phone screens: status bar, bottom tab bar style, header style, background and card colours, corner radius, font style, icon style, button style, chart colours and style, status chip colours. No sidebar."
+        website
+          ? "styleGuide: 70-130 words fixing the look for ALL pages: header style and colour, hero style, page background and card colours, corner radius, heading and body font style, button style, image treatment, footer style. A public front end with no sidebar."
+          : mobile
+          ? `styleGuide: 70-130 words fixing the look for ALL phone screens, following this design direction: ${mobileDirection(hashOf(studyId))} Cover: status bar, bottom tab bar style, header style, background and card colours, corner radius, font style, icon style, button style, chart colours and style, status chip colours. No sidebar.`
           : "styleGuide: 70-130 words fixing the look for ALL screens: sidebar width and colour, top bar contents (page title, search field, avatar, no names), page background and card colours, corner radius, font style, chart colours and style, table density, status chip colours.",
         "dataset: 70-130 words listing the SAME 5-8 entities (reference ids, customer or item names that are generic, no company names), the headline numbers every screen reuses (taken from outcomes where present) and the reporting period, in the local currency.",
         "No company, client, brand or product names anywhere.",
@@ -177,14 +202,23 @@ export async function saveDesign(studyId: string, input: unknown) {
   return design;
 }
 
-const lookBlock = (d: Design, mobile = false) =>
-  mobile
+const lookBlock = (d: Design, mobile = false, website = false, studyId = "") =>
+  website
+    ? [
+        "ALL screens in this set are the SAME public website. Keep this look identical. If the screen description names different colours or navigation, ignore that and follow this look.",
+        `Accent colour: ${d.accent}.`,
+        `Always show the same header with these navigation links in this order (highlight the link that matches the page): ${d.nav.join(", ")}. There is no sidebar.`,
+        `Look: ${d.styleGuide}`,
+        `Sample data to reuse: ${d.dataset}`,
+      ].join("\n")
+    : mobile
     ? [
         "ALL screens in this set are the SAME mobile app. Keep this look identical. If the screen description names different colours or navigation, ignore that and follow this look.",
         `Accent colour: ${d.accent}.`,
         `Always show the same bottom tab bar with these tabs in this order (highlight the tab that matches the screen): ${d.nav.slice(0, 5).join(", ")}. There is no sidebar.`,
         `Look: ${d.styleGuide}`,
         `Sample data to reuse: ${d.dataset}`,
+        `Screen composition: ${mobileComposition(hashOf(studyId))}`,
       ].join("\n")
     : [
     "ALL screens in this set are the SAME product. Keep this look identical. If the screen description names different colours or navigation, ignore that and follow this look.",
@@ -432,6 +466,8 @@ export async function planImages(id: string, replace: boolean) {
         "Do not ask for people, faces, real brand logos or phone/laptop device frames.",
         ...(isMobileStudy(content.services)
           ? ["This is a MOBILE APP. Every style ui prompt must describe phone screens (two or three portrait screens side by side with a bottom tab bar), never a web dashboard, sidebar or wide table. Use ratio 16:9 or 3:2 so the screens sit side by side."]
+          : isWebsiteStudy(content.services)
+          ? ["This is a PUBLIC WEBSITE or ONLINE SHOP. Every style ui prompt must describe a customer-facing page (homepage, collection or category page, product or service page, checkout, landing page) with header navigation, hero, product or feature grid and footer, never an admin panel, dashboard, sidebar or data table."]
           : []),
         "Show the delivered services: for example an admin dashboard for software development, a storefront or catalogue screen for ecommerce, a rankings and traffic report for SEO, a campaign performance screen for PPC. Use the industry's own vocabulary in table columns and labels.",
         "alt: factual description for screen readers, 80-125 characters.",
@@ -490,10 +526,12 @@ export async function generateStudyImage(id: string, useBrandStyle = true) {
   if (!img) throw new Error("Image not found");
   const d = await defaults();
   if (!d.imageModel) throw new Error("Choose an image model in Settings first");
-  const mobile = isMobileStudy(contentSchema.parse(img.study_content).services);
-  const look = img.style === "ui" ? lookBlock(await ensureDesign(img.study_id), mobile) : "";
+  const services = contentSchema.parse(img.study_content).services;
+  const mobile = isMobileStudy(services);
+  const website = isWebsiteStudy(services);
+  const look = img.style === "ui" ? lookBlock(await ensureDesign(img.study_id), mobile, website, img.study_id) : "";
   const prompt = useBrandStyle
-    ? `${img.prompt}\n\n${look ? look + "\n\n" : ""}Style: ${img.style === "ui" ? (mobile ? mobileUiStyle : uiStyle) : imageStyle}\nComposition for a ${img.ratio} frame.`
+    ? `${img.prompt}\n\n${look ? look + "\n\n" : ""}Style: ${img.style === "ui" ? (mobile ? mobileUiStyle : website ? websiteUiStyle : uiStyle) : imageStyle}\nComposition for a ${img.ratio} frame.`
     : img.prompt;
   try {
     const { reference } = await generateHero({
