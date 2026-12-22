@@ -14,7 +14,7 @@ test("The mobile image style asks for phone screens and rules out the web layout
   assert.match(mobileUiStyle, /bottom tab bar/);
   assert.match(mobileUiStyle, /Do NOT draw a left sidebar/);
   assert.doesNotMatch(mobileUiStyle, /Believable layout: left sidebar/);
-  assert.match(uiStyle, /left sidebar navigation/, "web studies keep the dashboard style");
+  assert.match(uiStyle, /KPI cards/, "web studies keep the dashboard style");
 });
 
 import { isWebsiteStudy, websiteUiStyle } from "../src/case-studies";
@@ -43,4 +43,16 @@ test("Mobile apps get different accent colours per study", () => {
   assert.equal(new Set(mobileAccents).size, mobileAccents.length);
   assert.ok(new Set(Array.from({ length: 24 }, (_, i) => mobileAccent(hashOf("s" + i)))).size >= 4);
   for (const a of mobileAccents) assert.match(a, /^#[0-9a-f]{6}$/);
+});
+
+import { looks, looksOfKind, pickLook } from "../src/look-library";
+test("Look library gives every kind enough distinct looks and picks the least used", () => {
+  assert.equal(new Set(looks.map((l) => l.id)).size, looks.length);
+  assert.ok(looksOfKind("web").length >= 8 && looksOfKind("app").length >= 10 && looksOfKind("mobile").length >= 6);
+  for (const l of looks) { assert.match(l.accent, /^#[0-9a-f]{6}$/i); assert.ok(l.text.length > 60 && l.text.length < 400, l.id); }
+  const first = pickLook("web", []);
+  const second = pickLook("web", [first.id]);
+  assert.notEqual(first.id, second.id);
+  const all = looksOfKind("app").map((l) => l.id);
+  assert.equal(new Set(all.map((_, i) => pickLook("app", all.slice(0, i)).id)).size, all.length, "no repeats until the kind runs out");
 });
